@@ -1,0 +1,406 @@
+import { useState } from "react";
+import { categorias } from "../data/pecasExemplo";
+
+// Valores de um formulário vazio (usado na página de cadastrar).
+const VALORES_VAZIOS = {
+  codigo: "",
+  nome: "",
+  descricao: "",
+  preco: "",
+  estoque: "",
+  categoria: "",
+  marca: "",
+  foto: "",
+  lado: "",
+  par_lado_id: "",
+  item_seguranca: false,
+  garantia_meses: "",
+  compatibilidades: [],
+};
+
+// Junta os valores vazios com os valores recebidos (na edição, a peça já existente).
+// O <select> e o <input> não aceitam null como valor, então trocamos null por "".
+// O operador ?? quer dizer: "se for null ou undefined, use o valor da direita".
+const prepararValores = (valores) => {
+  return {
+    ...VALORES_VAZIOS,
+    ...valores,
+    lado: valores.lado ?? "",
+    par_lado_id: valores.par_lado_id ?? "",
+  };
+};
+
+// Pequeno componente para mostrar a mensagem de erro de um campo.
+const Erro = ({ id, texto }) => {
+  if (!texto) return null;
+  return (
+    <p id={id} className="campo__erro">
+      {texto}
+    </p>
+  );
+};
+
+// Formulário usado nas páginas de CADASTRAR e de EDITAR peça.
+// Ele não salva nada sozinho: só valida e entrega a peça pronta no onSalvar.
+const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar }) => {
+  const [peca, setPeca] = useState(prepararValores(valoresIniciais));
+  const [erros, setErros] = useState({});
+
+  // Uma função para todos os campos simples. Checkbox usa "checked" em vez de "value".
+  const alterarCampo = (evento) => {
+    const { name, value, type, checked } = evento.target;
+    setPeca({ ...peca, [name]: type === "checkbox" ? checked : value });
+  };
+
+  // ---------- Compatibilidades (lista de veículos) ----------
+
+  const adicionarCompatibilidade = () => {
+    const novaLinha = { montadora: "", modelo: "", ano_inicio: "", ano_fim: "" };
+    setPeca({ ...peca, compatibilidades: [...peca.compatibilidades, novaLinha] });
+  };
+
+  const alterarCompatibilidade = (indice, campo, valor) => {
+    // Cria uma lista nova, trocando só a linha que foi alterada
+    const novaLista = peca.compatibilidades.map((compat, i) =>
+      i === indice ? { ...compat, [campo]: valor } : compat
+    );
+    setPeca({ ...peca, compatibilidades: novaLista });
+  };
+
+  const removerCompatibilidade = (indice) => {
+    const novaLista = peca.compatibilidades.filter((_, i) => i !== indice);
+    setPeca({ ...peca, compatibilidades: novaLista });
+  };
+
+  // ---------- Validação ----------
+
+  const validar = () => {
+    const novosErros = {};
+
+    if (peca.nome.trim() === "") novosErros.nome = "Informe o nome da peça.";
+    if (peca.codigo.trim() === "") novosErros.codigo = "Informe o código da peça.";
+    if (peca.categoria === "") novosErros.categoria = "Escolha uma categoria.";
+    if (peca.marca.trim() === "") novosErros.marca = "Informe a marca.";
+
+    // Number("") vira 0, então um preço vazio também cai neste erro
+    if (!(Number(peca.preco) > 0)) {
+      novosErros.preco = "O preço deve ser maior que zero.";
+    }
+
+    const estoque = Number(peca.estoque);
+    if (peca.estoque === "" || estoque < 0 || !Number.isInteger(estoque)) {
+      novosErros.estoque = "O estoque deve ser um número inteiro igual ou maior que zero.";
+    }
+
+    const garantia = Number(peca.garantia_meses);
+    if (!(garantia >= 3 && garantia <= 12)) {
+      novosErros.garantia_meses = "A garantia deve ser de 3 a 12 meses.";
+    }
+
+    return novosErros;
+  };
+
+  const enviar = (evento) => {
+    evento.preventDefault();
+
+    const novosErros = validar();
+    setErros(novosErros);
+
+    // Se existe pelo menos um erro, não salva
+    if (Object.keys(novosErros).length > 0) return;
+
+    // Converte os textos dos inputs para o formato que vai para o banco
+    onSalvar({
+      ...peca,
+      codigo: peca.codigo.trim(),
+      nome: peca.nome.trim(),
+      marca: peca.marca.trim(),
+      preco: Number(peca.preco),
+      estoque: Number(peca.estoque),
+      garantia_meses: Number(peca.garantia_meses),
+      lado: peca.lado === "" ? null : peca.lado,
+      par_lado_id:
+        peca.lado === "" || peca.par_lado_id === "" ? null : Number(peca.par_lado_id),
+      compatibilidades: peca.compatibilidades.map((compat) => ({
+        ...compat,
+        ano_inicio: Number(compat.ano_inicio),
+        ano_fim: Number(compat.ano_fim),
+      })),
+    });
+  };
+
+  // Atalho para não repetir as props de acessibilidade em todo campo com erro
+  const propsDeErro = (campo) => ({
+    "aria-invalid": erros[campo] ? true : undefined,
+    "aria-describedby": erros[campo] ? `erro-${campo}` : undefined,
+  });
+
+  const temErros = Object.keys(erros).length > 0;
+
+  return (
+    // noValidate desliga os balões de erro do navegador: usamos as nossas mensagens,
+    // que aparecem iguais em todos os navegadores e em português.
+    <form className="form-peca" onSubmit={enviar} noValidate>
+      {temErros && (
+        <p className="form-peca__alerta" role="alert">
+          Corrija os campos destacados antes de salvar.
+        </p>
+      )}
+
+      {/* O atributo "required" nos campos também avisa o leitor de tela que são obrigatórios */}
+      <p className="form-peca__dica">Campos com * são obrigatórios.</p>
+
+      <div className="form-peca__grade">
+        <div className="campo">
+          <label htmlFor="peca-nome">Nome *</label>
+          <input
+            id="peca-nome"
+            name="nome"
+            type="text"
+            required
+            value={peca.nome}
+            onChange={alterarCampo}
+            {...propsDeErro("nome")}
+          />
+          <Erro id="erro-nome" texto={erros.nome} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-codigo">Código *</label>
+          <input
+            id="peca-codigo"
+            name="codigo"
+            type="text"
+            required
+            placeholder="Ex.: AMT-1020"
+            value={peca.codigo}
+            onChange={alterarCampo}
+            {...propsDeErro("codigo")}
+          />
+          <Erro id="erro-codigo" texto={erros.codigo} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-categoria">Categoria *</label>
+          <select
+            id="peca-categoria"
+            name="categoria"
+            required
+            value={peca.categoria}
+            onChange={alterarCampo}
+            {...propsDeErro("categoria")}
+          >
+            <option value="">Selecione</option>
+            {categorias.map((categoria) => (
+              <option key={categoria} value={categoria}>
+                {categoria}
+              </option>
+            ))}
+          </select>
+          <Erro id="erro-categoria" texto={erros.categoria} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-marca">Marca *</label>
+          <input
+            id="peca-marca"
+            name="marca"
+            type="text"
+            required
+            value={peca.marca}
+            onChange={alterarCampo}
+            {...propsDeErro("marca")}
+          />
+          <Erro id="erro-marca" texto={erros.marca} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-preco">Preço (R$) *</label>
+          <input
+            id="peca-preco"
+            name="preco"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputMode="decimal"
+            required
+            value={peca.preco}
+            onChange={alterarCampo}
+            {...propsDeErro("preco")}
+          />
+          <Erro id="erro-preco" texto={erros.preco} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-estoque">Estoque *</label>
+          <input
+            id="peca-estoque"
+            name="estoque"
+            type="number"
+            min="0"
+            step="1"
+            inputMode="numeric"
+            required
+            value={peca.estoque}
+            onChange={alterarCampo}
+            {...propsDeErro("estoque")}
+          />
+          <Erro id="erro-estoque" texto={erros.estoque} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-garantia">Garantia (meses) *</label>
+          <input
+            id="peca-garantia"
+            name="garantia_meses"
+            type="number"
+            min="3"
+            max="12"
+            step="1"
+            inputMode="numeric"
+            required
+            value={peca.garantia_meses}
+            onChange={alterarCampo}
+            {...propsDeErro("garantia_meses")}
+          />
+          <Erro id="erro-garantia_meses" texto={erros.garantia_meses} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-foto">Endereço da foto (URL)</label>
+          <input
+            id="peca-foto"
+            name="foto"
+            type="url"
+            placeholder="https://..."
+            value={peca.foto}
+            onChange={alterarCampo}
+          />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="peca-lado">Lado</label>
+          <select id="peca-lado" name="lado" value={peca.lado} onChange={alterarCampo}>
+            <option value="">Não se aplica</option>
+            <option value="esquerdo">Esquerdo</option>
+            <option value="direito">Direito</option>
+          </select>
+        </div>
+
+        {/* O campo do par só faz sentido se a peça tiver lado (RN-05) */}
+        {peca.lado !== "" && (
+          <div className="campo">
+            <label htmlFor="peca-par">ID da peça do lado oposto</label>
+            <input
+              id="peca-par"
+              name="par_lado_id"
+              type="number"
+              min="1"
+              step="1"
+              inputMode="numeric"
+              value={peca.par_lado_id}
+              onChange={alterarCampo}
+            />
+          </div>
+        )}
+
+        <div className="campo campo--inteiro">
+          <label htmlFor="peca-descricao">Descrição</label>
+          <textarea
+            id="peca-descricao"
+            name="descricao"
+            rows="4"
+            value={peca.descricao}
+            onChange={alterarCampo}
+          />
+        </div>
+
+        <div className="campo campo--inteiro campo--checkbox">
+          <input
+            id="peca-seguranca"
+            name="item_seguranca"
+            type="checkbox"
+            checked={peca.item_seguranca}
+            onChange={alterarCampo}
+          />
+          <label htmlFor="peca-seguranca">Item de segurança (vende somente em pares)</label>
+        </div>
+      </div>
+
+      {/* ---------- Lista de veículos compatíveis ---------- */}
+      <fieldset className="form-peca__compat">
+        <legend>Veículos compatíveis</legend>
+
+        {peca.compatibilidades.length === 0 && <p>Nenhum veículo adicionado.</p>}
+
+        {peca.compatibilidades.map((compat, indice) => (
+          // Aqui usamos o índice como key porque as linhas novas ainda não têm id
+          <fieldset key={indice} className="compat-linha">
+            <legend>Veículo {indice + 1}</legend>
+
+            <div className="campo">
+              <label htmlFor={`compat-montadora-${indice}`}>Montadora</label>
+              <input
+                id={`compat-montadora-${indice}`}
+                type="text"
+                value={compat.montadora}
+                onChange={(e) => alterarCompatibilidade(indice, "montadora", e.target.value)}
+              />
+            </div>
+
+            <div className="campo">
+              <label htmlFor={`compat-modelo-${indice}`}>Modelo</label>
+              <input
+                id={`compat-modelo-${indice}`}
+                type="text"
+                value={compat.modelo}
+                onChange={(e) => alterarCompatibilidade(indice, "modelo", e.target.value)}
+              />
+            </div>
+
+            <div className="campo">
+              <label htmlFor={`compat-inicio-${indice}`}>Ano inicial</label>
+              <input
+                id={`compat-inicio-${indice}`}
+                type="number"
+                inputMode="numeric"
+                value={compat.ano_inicio}
+                onChange={(e) => alterarCompatibilidade(indice, "ano_inicio", e.target.value)}
+              />
+            </div>
+
+            <div className="campo">
+              <label htmlFor={`compat-fim-${indice}`}>Ano final</label>
+              <input
+                id={`compat-fim-${indice}`}
+                type="number"
+                inputMode="numeric"
+                value={compat.ano_fim}
+                onChange={(e) => alterarCompatibilidade(indice, "ano_fim", e.target.value)}
+              />
+            </div>
+
+            <button
+              type="button"
+              className="botao botao--perigo"
+              onClick={() => removerCompatibilidade(indice)}
+            >
+              Remover<span className="sr-only"> veículo {indice + 1}</span>
+            </button>
+          </fieldset>
+        ))}
+
+        {/* type="button" para este botão NÃO enviar o formulário */}
+        <button type="button" className="botao botao--secundario" onClick={adicionarCompatibilidade}>
+          + Adicionar veículo
+        </button>
+      </fieldset>
+
+      <button type="submit" className="botao botao--destaque form-peca__enviar">
+        {textoBotao}
+      </button>
+    </form>
+  );
+};
+
+export default FormPeca;

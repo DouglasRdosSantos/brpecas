@@ -1,0 +1,821 @@
+/* =========================================================
+   BR Peças - estilos globais
+   Cores: azul-marinho e cinza (credibilidade) + laranja (destaque).
+   Todas as combinações de texto/fundo têm contraste de pelo menos 4,5:1.
+   ========================================================= */
+
+/* ---------- 1. Variáveis (cores e medidas reaproveitadas) ---------- */
+:root {
+  --azul-marinho: #0b2545;
+  --azul: #13315c;
+  --azul-claro: #e7eef7;
+  --cinza-fundo: #f3f5f8;
+  --cinza-borda: #c9d1db;
+  --cinza-texto: #4a5563;
+  --texto: #1b2430;
+  --branco: #ffffff;
+  --laranja: #c2410c;        /* botões de destaque (texto branco = 5,2:1) */
+  --laranja-escuro: #9a3412; /* hover do laranja */
+  --laranja-claro: #fb923c;  /* detalhes sobre o azul-marinho (7:1) */
+  --vermelho: #b42318;
+  --raio: 8px;
+  --sombra: 0 2px 8px rgba(11, 37, 69, 0.08);
+}
+
+/* ---------- 2. Base ---------- */
+
+/* box-sizing faz o padding entrar dentro da largura (evita rolagem horizontal) */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--texto);
+  background-color: var(--cinza-fundo);
+}
+
+/* Imagens nunca passam da largura de quem as contém */
+img {
+  max-width: 100%;
+  display: block;
+}
+
+h1,
+h2 {
+  line-height: 1.2;
+  color: var(--azul-marinho);
+  /* quebra palavras muito longas em telas de 320px */
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+a {
+  color: var(--azul);
+}
+
+/* Foco visível para quem navega pelo teclado (Tab) */
+:focus-visible {
+  outline: 3px solid var(--laranja);
+  outline-offset: 2px;
+}
+
+/* Texto escondido na tela, mas lido pelo leitor de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Centraliza o conteúdo e limita a largura em telas grandes (até 2560px) */
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Rodapé sempre no fim da tela, mesmo com pouco conteúdo */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.conteudo {
+  flex: 1;
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+}
+
+/* Link "Pular para o conteúdo": só aparece quando recebe foco */
+.pular-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--branco);
+  color: var(--azul-marinho);
+  font-weight: 700;
+  border-radius: var(--raio);
+}
+
+.pular-link:focus {
+  top: 1rem;
+}
+
+/* ---------- 3. Botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 44px; /* tamanho bom para tocar com o dedo */
+  padding: 0.5rem 1rem;
+  border: 2px solid transparent;
+  border-radius: var(--raio);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+.botao--primario {
+  background: var(--azul);
+  color: var(--branco);
+}
+
+.botao--primario:hover {
+  background: var(--azul-marinho);
+}
+
+.botao--secundario {
+  background: var(--branco);
+  color: var(--azul);
+  border-color: var(--azul);
+}
+
+.botao--secundario:hover {
+  background: var(--azul-claro);
+}
+
+.botao--destaque {
+  background: var(--laranja);
+  color: var(--branco);
+}
+
+.botao--destaque:hover {
+  background: var(--laranja-escuro);
+}
+
+.botao--perigo {
+  background: var(--branco);
+  color: var(--vermelho);
+  border-color: var(--vermelho);
+}
+
+.botao--perigo:hover {
+  background: #fdecea;
+}
+
+.botao:disabled {
+  background: var(--cinza-borda);
+  color: var(--texto);
+  cursor: not-allowed;
+}
+
+/* ---------- 4. Menu ---------- */
+.menu {
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+/* Sobre o azul-marinho, o foco laranja-escuro ficaria fraco: usamos o claro */
+.menu :focus-visible,
+.rodape :focus-visible {
+  outline-color: var(--laranja-claro);
+}
+
+.menu__conteudo {
+  display: flex;
+  flex-wrap: wrap; /* em telas pequenas os links descem para a linha de baixo */
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.menu__logo {
+  color: var(--branco);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.menu__logo span {
+  color: var(--laranja-claro);
+}
+
+.menu__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu__lista a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--raio);
+  color: var(--branco);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.menu__lista a:hover {
+  background: var(--azul);
+}
+
+/* Classe colocada automaticamente pelo NavLink na página atual */
+.menu__lista a.active {
+  background: var(--azul);
+  box-shadow: inset 0 -3px 0 var(--laranja-claro);
+}
+
+.badge {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--laranja-claro);
+  color: var(--azul-marinho);
+  font-size: 0.875rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ---------- 5. Rodapé ---------- */
+.rodape {
+  background: var(--azul-marinho);
+  color: #dbe4ef;
+  padding: 1.5rem 0;
+  font-size: 0.9rem;
+}
+
+.rodape p {
+  margin: 0.25rem 0;
+}
+
+.rodape__loja {
+  color: var(--branco);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+/* ---------- 6. Cabeçalho da página ---------- */
+.cabecalho-pagina {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--laranja);
+}
+
+.cabecalho-pagina h1 {
+  margin: 0 0 0.25rem;
+}
+
+.cabecalho-pagina__subtitulo {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 1.1rem;
+}
+
+/* ---------- 7. Campos de formulário (usados em busca, filtros e FormPeca) ---------- */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0; /* deixa o campo encolher dentro do grid */
+}
+
+label,
+legend {
+  font-weight: 600;
+  color: var(--texto);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #7b8794; /* borda com contraste de 3:1 */
+  border-radius: var(--raio);
+  background: var(--branco);
+  color: var(--texto);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* Campo com erro fica com a borda vermelha */
+[aria-invalid="true"] {
+  border: 2px solid var(--vermelho);
+}
+
+.campo__erro {
+  margin: 0;
+  color: var(--vermelho);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+fieldset {
+  margin: 0;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  min-width: 0; /* corrige o fieldset que não encolhia em telas pequenas */
+}
+
+/* ---------- 8. Catálogo: busca e filtros ---------- */
+.catalogo__barra {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.busca {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.busca__linha {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.busca__linha input {
+  flex: 1;
+  min-width: 0;
+}
+
+.filtros {
+  display: grid;
+  /* min(100%, 180px) evita que a coluna fique maior que a tela de 320px */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1rem;
+  padding: 1rem;
+}
+
+/* ---------- 9. Grade e cartões de peça ---------- */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1.25rem;
+}
+
+.grade-vazia {
+  padding: 2rem;
+  text-align: center;
+  background: var(--branco);
+  border-radius: var(--raio);
+  color: var(--cinza-texto);
+  font-size: 1.1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--branco);
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.card__foto {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--azul-claro);
+}
+
+.card__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  padding: 1rem;
+}
+
+.card__nome {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.card__marca {
+  margin: 0;
+  color: var(--cinza-texto);
+}
+
+.card__preco {
+  margin: 0 0 0.5rem;
+  margin-top: auto; /* empurra o preço e os botões para o fim do cartão */
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--azul-marinho);
+}
+
+.card__acoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.card__acoes .botao {
+  flex: 1;
+}
+
+/* ---------- 10. Selos ---------- */
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.selo {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.selo--par {
+  background: #fff1e6;
+  color: var(--laranja-escuro);
+}
+
+.selo--sem-estoque {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.selo--lado {
+  background: var(--azul-claro);
+  color: var(--azul-marinho);
+  text-transform: capitalize;
+}
+
+/* ---------- 11. Página de detalhe ---------- */
+.detalhe {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.detalhe__foto {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--raio);
+}
+
+.detalhe__info h1 {
+  margin: 0.5rem 0;
+}
+
+.detalhe__preco {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--azul-marinho);
+}
+
+/* Lista de dados em duas colunas: "Código | AMT-1020" */
+.detalhe__dados {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0;
+}
+
+.detalhe__dados dt {
+  font-weight: 700;
+}
+
+.detalhe__dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detalhe__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* A partir de 768px: foto à esquerda e dados à direita */
+@media (min-width: 768px) {
+  .detalhe {
+    grid-template-columns: 1fr 1fr;
+    padding: 1.5rem;
+  }
+
+  .detalhe__compat {
+    grid-column: 1 / -1; /* a tabela ocupa as duas colunas */
+  }
+}
+
+/* ---------- 12. Tabela de compatibilidade ---------- */
+.tabela-wrapper {
+  overflow-x: auto; /* só a tabela rola, nunca a página */
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--branco);
+}
+
+.tabela caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+  color: var(--cinza-texto);
+}
+
+.tabela th,
+.tabela td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--cinza-borda);
+  text-align: left;
+}
+
+.tabela th {
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+.tabela tbody tr:nth-child(even) {
+  background: var(--cinza-fundo);
+}
+
+/* ---------- 13. Formulário de peça ---------- */
+.form-peca {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.form-peca__dica {
+  margin: 0;
+  color: var(--cinza-texto);
+}
+
+.form-peca__alerta {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--vermelho);
+  background: #fdecea;
+  color: #8a1c12;
+  font-weight: 600;
+}
+
+.form-peca__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+/* Campo que ocupa a linha inteira (descrição e checkbox) */
+.campo--inteiro {
+  grid-column: 1 / -1;
+}
+
+.campo--checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.campo--checkbox input {
+  width: 1.4rem;
+  min-height: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+}
+
+.form-peca__compat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.compat-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--cinza-fundo);
+}
+
+.form-peca__compat > .botao {
+  align-self: flex-start;
+}
+
+.form-peca__enviar {
+  align-self: flex-start;
+  min-width: 200px;
+}
+
+@media (min-width: 768px) {
+  .form-peca {
+    padding: 1.5rem;
+  }
+}
+
+/* ---------- 14. Carrinho ---------- */
+.carrinho {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.carrinho__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-carrinho {
+  display: flex;
+  flex-wrap: wrap; /* em telas pequenas as partes descem uma embaixo da outra */
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.item-carrinho__foto {
+  width: 96px;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: var(--raio);
+}
+
+.item-carrinho__info {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.item-carrinho__nome {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.item-carrinho__preco {
+  margin: 0.25rem 0 0;
+  color: var(--cinza-texto);
+}
+
+.item-carrinho__quantidade {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.item-carrinho__subtotal {
+  margin: 0;
+  min-width: 150px;
+}
+
+.contador {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.contador input {
+  width: 4.5rem;
+  text-align: center;
+}
+
+.contador__botao {
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.resumo {
+  padding: 1.25rem;
+  background: var(--branco);
+  border-top: 4px solid var(--laranja);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.resumo h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.resumo__total {
+  font-size: 1.4rem;
+  color: var(--azul-marinho);
+}
+
+/* A partir de 900px: itens à esquerda e resumo à direita */
+@media (min-width: 900px) {
+  .carrinho {
+    grid-template-columns: 1fr 320px;
+  }
+}
+
+/* ---------- 15. Aviso do lado oposto ---------- */
+.aviso {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border-left: 5px solid var(--laranja);
+  border-radius: var(--raio);
+  background: #fff7ed;
+}
+
+.aviso__texto {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.aviso__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- 16. Estados: carregando, erro e não encontrada ---------- */
+.carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: var(--cinza-texto);
+}
+
+.carregando__circulo {
+  width: 28px;
+  height: 28px;
+  border: 4px solid var(--cinza-borda);
+  border-top-color: var(--laranja);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mensagem-erro {
+  padding: 1rem;
+  border-left: 5px solid var(--vermelho);
+  border-radius: var(--raio);
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+.mensagem-erro p {
+  margin: 0;
+}
+
+.nao-encontrada {
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+/* Respeita quem configurou o sistema para reduzir animações */
+@media (prefers-reduced-motion: reduce) {
+  .carregando__circulo {
+    animation: none;
+  }
+}
