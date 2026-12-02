@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import CampoBusca from "../components/CampoBusca";
 import Filtros from "../components/Filtros";
 import GradePecas from "../components/GradePecas";
-import pecasExemplo, { categorias } from "../data/pecasExemplo";
-
-// PÁGINA TEMPORÁRIA: usa os dados de exemplo. Na próxima etapa,
-// a lista virá do IndexedDB (db.js) e o Excluir vai apagar de verdade.
-
-// Lista de marcas sem repetir: o Set guarda cada valor uma vez só.
-const marcas = [...new Set(pecasExemplo.map((peca) => peca.marca))].sort();
+import Carregando from "../components/Carregando";
+import MensagemErro from "../components/MensagemErro";
+import { categorias } from "../data/pecasExemplo";
+import { listarPecas, excluirPeca } from "../database/db";
 
 const Home = () => {
+  const [pecas, setPecas] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [filtros, setFiltros] = useState({
     categoria: "",
@@ -20,9 +20,30 @@ const Home = () => {
     precoMax: "",
   });
 
+  // Busca as peças no IndexedDB quando a página abre
+  useEffect(() => {
+    const carregar = async () => {
+      try {
+        const dados = await listarPecas();
+        setPecas(dados);
+      } catch (erro) {
+        console.error(erro);
+        setErro("Não foi possível carregar as peças.");
+      } finally {
+        // "finally" roda sempre, com ou sem erro
+        setCarregando(false);
+      }
+    };
+    carregar();
+  }, []);
+
+  // Lista de marcas sem repetir: o Set guarda cada valor uma vez só.
+  // Ela é montada a partir das peças do banco, então uma marca nova já aparece no filtro.
+  const marcas = [...new Set(pecas.map((peca) => peca.marca))].sort();
+
   // Filtra localmente: a peça só aparece se passar em TODAS as condições.
   // Um filtro vazio ("") quer dizer "não filtrar por isso".
-  const pecasFiltradas = pecasExemplo.filter((peca) => {
+  const pecasFiltradas = pecas.filter((peca) => {
     const nomeOk = peca.nome.toLowerCase().includes(busca.toLowerCase());
     const categoriaOk = filtros.categoria === "" || peca.categoria === filtros.categoria;
     const marcaOk = filtros.marca === "" || peca.marca === filtros.marca;
@@ -32,9 +53,19 @@ const Home = () => {
     return nomeOk && categoriaOk && marcaOk && minimoOk && maximoOk;
   });
 
-  // Temporário: só mostra no console qual peça seria excluída
-  const excluirPeca = (id) => {
-    console.log("Excluir peça com id:", id);
+  const removerPeca = async (id) => {
+    const peca = pecas.find((item) => item.id === id);
+    if (!confirm(`Deseja excluir a peça "${peca.nome}"?`)) return;
+
+    try {
+      await excluirPeca(id);
+      // Tira a peça da tela sem precisar buscar a lista inteira de novo
+      setPecas(pecas.filter((item) => item.id !== id));
+      setErro("");
+    } catch (erro) {
+      console.error(erro);
+      setErro("Não foi possível excluir a peça.");
+    }
   };
 
   return (
@@ -44,14 +75,20 @@ const Home = () => {
         subtitulo="A peça certa para o seu veículo, já na primeira compra."
       />
 
-      <div className="catalogo">
-        <div className="catalogo__barra">
-          <CampoBusca onBuscar={setBusca} />
-          <Filtros opcoes={{ categorias, marcas }} onChange={setFiltros} />
-        </div>
+      {erro && <MensagemErro mensagem={erro} />}
 
-        <GradePecas pecas={pecasFiltradas} onExcluir={excluirPeca} />
-      </div>
+      {carregando ? (
+        <Carregando />
+      ) : (
+        <div className="catalogo">
+          <div className="catalogo__barra">
+            <CampoBusca onBuscar={setBusca} />
+            <Filtros opcoes={{ categorias, marcas }} onChange={setFiltros} />
+          </div>
+
+          <GradePecas pecas={pecasFiltradas} onExcluir={removerPeca} />
+        </div>
+      )}
     </>
   );
 };

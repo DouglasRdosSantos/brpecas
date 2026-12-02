@@ -1,32 +1,81 @@
-import { useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import FormPeca from "../components/FormPeca";
 import NaoEncontrada from "../components/NaoEncontrada";
-import pecasExemplo from "../data/pecasExemplo";
+import Carregando from "../components/Carregando";
+import MensagemErro from "../components/MensagemErro";
+import { buscarPeca, atualizarPeca } from "../database/db";
 
-// PÁGINA TEMPORÁRIA: busca a peça nos dados de exemplo e só mostra no console.
 const EditPeca = () => {
   const { id } = useParams();
-  const peca = pecasExemplo.find((item) => item.id === Number(id));
+  const navigate = useNavigate();
+  const [peca, setPeca] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  // Busca a peça no banco para preencher o formulário
+  useEffect(() => {
+    let ignorar = false;
+
+    const carregar = async () => {
+      try {
+        const encontrada = await buscarPeca(id);
+        if (!ignorar) setPeca(encontrada ?? null);
+      } catch (erro) {
+        console.error(erro);
+        if (!ignorar) setErro("Não foi possível carregar a peça.");
+      } finally {
+        if (!ignorar) setCarregando(false);
+      }
+    };
+    carregar();
+
+    return () => {
+      ignorar = true;
+    };
+  }, [id]);
+
+  const salvarAlteracoes = async (pecaAlterada) => {
+    setSalvando(true);
+    setErro("");
+
+    try {
+      await atualizarPeca(id, pecaAlterada);
+      navigate(`/pecas/${id}`);
+    } catch (erro) {
+      console.error(erro);
+      setErro("Não foi possível salvar as alterações. Tente novamente.");
+      setSalvando(false);
+    }
+  };
+
+  if (carregando) {
+    return <Carregando />;
+  }
+
+  // Erro ao CARREGAR: não há formulário para mostrar
+  if (!peca && erro) {
+    return <MensagemErro mensagem={erro} />;
+  }
 
   if (!peca) {
     return <NaoEncontrada />;
   }
 
-  const salvarPeca = (pecaAlterada) => {
-    console.log("Peça para atualizar:", pecaAlterada);
-  };
-
   return (
     <>
       <CabecalhoPagina titulo="Editar peça" subtitulo={peca.nome} />
+      {erro && <MensagemErro mensagem={erro} />}
       {/* key={peca.id}: se o id da URL mudar, o React cria um formulário novo
           com os dados da outra peça (o useState só usa o valor inicial uma vez) */}
       <FormPeca
         key={peca.id}
         valoresIniciais={peca}
         textoBotao="Salvar alterações"
-        onSalvar={salvarPeca}
+        onSalvar={salvarAlteracoes}
+        salvando={salvando}
       />
     </>
   );

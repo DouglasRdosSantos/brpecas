@@ -42,7 +42,8 @@ const Erro = ({ id, texto }) => {
 
 // Formulário usado nas páginas de CADASTRAR e de EDITAR peça.
 // Ele não salva nada sozinho: só valida e entrega a peça pronta no onSalvar.
-const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar }) => {
+// "salvando" vem da página: enquanto o banco grava, o botão fica travado (evita clique duplo).
+const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar, salvando = false }) => {
   const [peca, setPeca] = useState(prepararValores(valoresIniciais));
   const [erros, setErros] = useState({});
 
@@ -396,8 +397,8 @@ const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar }) => 
         </button>
       </fieldset>
 
-      <button type="submit" className="botao botao--destaque form-peca__enviar">
-        {textoBotao}
+      <button type="submit" className="botao botao--destaque form-peca__enviar" disabled={salvando}>
+        {salvando ? "Salvando..." : textoBotao}
       </button>
     </form>
   );
