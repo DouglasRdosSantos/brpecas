@@ -7,12 +7,12 @@ import PecaPage from "./pages/PecaPage";
 import CreatePeca from "./pages/CreatePeca";
 import EditPeca from "./pages/EditPeca";
 import Carrinho from "./pages/Carrinho";
+import { useCarrinho } from "./context/useCarrinho";
 
 // O BrowserRouter NÃO fica aqui: ele está no main.jsx, envolvendo o App inteiro.
 const App = () => {
-  // Valor fixo por enquanto (2 amortecedores + 1 farol da página Carrinho).
-  // Na etapa do carrinho, este número virá do estado do carrinho.
-  const quantidadeCarrinho = 3;
+  // Soma das quantidades no carrinho (aparece no menu)
+  const { totalItens: quantidadeCarrinho } = useCarrinho();
 
   return (
     <div className="app">
