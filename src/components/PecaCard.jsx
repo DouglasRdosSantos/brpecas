@@ -1,11 +1,15 @@
 import { Link } from "react-router";
 import SeloPeca from "./SeloPeca";
 import { formatarPreco } from "../utils/formatarPreco";
+import { podeComprar } from "../utils/regrasCarrinho";
 
 // Cartão de uma peça na vitrine.
+// O botão Adicionar só aparece se a página passar o onAdicionar.
 // Os botões Editar e Excluir só aparecem se a página passar o onExcluir:
 // os dois são ações de administrador, então andam juntos.
-const PecaCard = ({ peca, onExcluir }) => {
+const PecaCard = ({ peca, onAdicionar, onExcluir }) => {
+  const disponivel = podeComprar(peca);
+
   return (
     <article className="card">
       <img className="card__foto" src={peca.foto} alt={peca.nome} loading="lazy" />
@@ -16,11 +20,25 @@ const PecaCard = ({ peca, onExcluir }) => {
         <p className="card__marca">{peca.marca}</p>
         <p className="card__preco">{formatarPreco(peca.preco)}</p>
 
-        <Link to={`/pecas/${peca.id}`} className="botao botao--primario">
-          Ver detalhes
-          {/* Sem isso, o leitor de tela ouviria vários "Ver detalhes" iguais */}
-          <span className="sr-only"> de {peca.nome}</span>
-        </Link>
+        <div className="card__acoes">
+          <Link to={`/pecas/${peca.id}`} className="botao botao--primario">
+            Detalhes
+            {/* Sem isso, o leitor de tela ouviria vários "Detalhes" iguais */}
+            <span className="sr-only"> de {peca.nome}</span>
+          </Link>
+
+          {onAdicionar && (
+            <button
+              type="button"
+              className="botao botao--destaque"
+              onClick={() => onAdicionar(peca)}
+              disabled={!disponivel}
+            >
+              {disponivel ? "Adicionar" : "Indisponível"}
+              <span className="sr-only"> {peca.nome}{disponivel && " ao carrinho"}</span>
+            </button>
+          )}
+        </div>
 
         {onExcluir && (
           <div className="card__acoes">

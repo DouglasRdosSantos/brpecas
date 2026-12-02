@@ -5,11 +5,18 @@ import TabelaCompatibilidade from "../components/TabelaCompatibilidade";
 import NaoEncontrada from "../components/NaoEncontrada";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
+import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { buscarPeca } from "../database/db";
 import { formatarPreco } from "../utils/formatarPreco";
+import { podeComprar } from "../utils/regrasCarrinho";
+import { useCarrinho } from "../context/useCarrinho";
+import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
 
 const PecaPage = () => {
   const { id } = useParams();
+  const { quantidadeDe } = useCarrinho();
+  const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
+    useAdicionarAoCarrinho();
   const [peca, setPeca] = useState(null);
   const [pecaOposta, setPecaOposta] = useState(null);
   const [carregando, setCarregando] = useState(true);
@@ -58,6 +65,9 @@ const PecaPage = () => {
     return <NaoEncontrada />;
   }
 
+  const disponivel = podeComprar(peca);
+  const noCarrinho = quantidadeDe(peca.id);
+
   return (
     <article className="detalhe">
       <img className="detalhe__foto" src={peca.foto} alt={peca.nome} />
@@ -88,10 +98,18 @@ const PecaPage = () => {
           </p>
         )}
 
+        {noCarrinho > 0 && (
+          <p className="detalhe__no-carrinho">Você tem {noCarrinho} desta peça no carrinho.</p>
+        )}
+
         <div className="detalhe__botoes">
-          {/* Por enquanto o botão não faz nada: o carrinho é a próxima etapa */}
-          <button type="button" className="botao botao--destaque" disabled={peca.estoque === 0}>
-            {peca.estoque === 0 ? "Indisponível" : "Adicionar ao carrinho"}
+          <button
+            type="button"
+            className="botao botao--destaque"
+            disabled={!disponivel}
+            onClick={() => adicionarPeca(peca, pecaOposta)}
+          >
+            {disponivel ? "Adicionar ao carrinho" : "Indisponível"}
           </button>
           <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
             Editar peça
@@ -106,6 +124,13 @@ const PecaPage = () => {
         <h2 id="titulo-compat">Compatibilidade</h2>
         <TabelaCompatibilidade compatibilidades={peca.compatibilidades} />
       </section>
+
+      <NotificacaoCarrinho
+        notificacao={notificacao}
+        onAdicionarOposta={adicionarOposta}
+        onRecusarOposta={recusarOposta}
+        onFechar={fecharNotificacao}
+      />
     </article>
   );
 };

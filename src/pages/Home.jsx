@@ -5,10 +5,14 @@ import Filtros from "../components/Filtros";
 import GradePecas from "../components/GradePecas";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
+import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { categorias } from "../data/pecasExemplo";
 import { listarPecas, excluirPeca } from "../database/db";
+import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
 
 const Home = () => {
+  const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
+    useAdicionarAoCarrinho();
   const [pecas, setPecas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -53,6 +57,12 @@ const Home = () => {
     return nomeOk && categoriaOk && marcaOk && minimoOk && maximoOk;
   });
 
+  // Procura a peça do lado oposto (RN-05) na lista que já veio do banco
+  const adicionarDoCatalogo = (peca) => {
+    const pecaOposta = pecas.find((item) => item.id === peca.par_lado_id) ?? null;
+    adicionarPeca(peca, pecaOposta);
+  };
+
   const removerPeca = async (id) => {
     const peca = pecas.find((item) => item.id === id);
     if (!confirm(`Deseja excluir a peça "${peca.nome}"?`)) return;
@@ -86,9 +96,20 @@ const Home = () => {
             <Filtros opcoes={{ categorias, marcas }} onChange={setFiltros} />
           </div>
 
-          <GradePecas pecas={pecasFiltradas} onExcluir={removerPeca} />
+          <GradePecas
+            pecas={pecasFiltradas}
+            onAdicionar={adicionarDoCatalogo}
+            onExcluir={removerPeca}
+          />
         </div>
       )}
+
+      <NotificacaoCarrinho
+        notificacao={notificacao}
+        onAdicionarOposta={adicionarOposta}
+        onRecusarOposta={recusarOposta}
+        onFechar={fecharNotificacao}
+      />
     </>
   );
 };
