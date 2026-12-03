@@ -375,6 +375,60 @@ fieldset {
   padding: 1rem;
 }
 
+/* Os dois grupos de filtros (veículo e peça) um embaixo do outro */
+.filtros-grupo {
+  display: grid;
+  gap: 1rem;
+}
+
+.filtros__limpar {
+  justify-self: start; /* o botão fica do tamanho do texto, não da linha toda */
+}
+
+/* Linha acima da grade: "12 peças encontradas" + "Ordenar por" */
+.catalogo__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.catalogo__contagem {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cinza-texto);
+  scroll-margin-top: 1rem; /* ao receber foco, não fica colado no topo da tela */
+}
+
+.catalogo__ordem {
+  width: min(100%, 220px);
+}
+
+/* Paginação */
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.paginacao__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paginacao__numero {
+  min-width: 44px; /* área de toque confortável no celular */
+}
+
 /* ---------- 9. Grade e cartões de peça ---------- */
 .grade {
   display: grid;
