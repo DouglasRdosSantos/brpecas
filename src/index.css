@@ -1359,10 +1359,38 @@ fieldset {
   margin: 0 0 0.5rem;
 }
 
-.pedido__sucesso {
-  color: #146c2e;
+.pedido__mensagem {
   font-weight: 800;
   font-size: 1.1rem;
+}
+
+.pedido__mensagem--sucesso {
+  color: #146c2e;
+}
+
+.pedido__mensagem--pendente {
+  color: var(--laranja-escuro);
+}
+
+.pedido__mensagem--cancelado {
+  color: var(--vermelho);
+}
+
+/* Lista "rótulo: valor" (dados do pagamento) */
+.pedido__dados {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+
+.pedido__dados dt {
+  font-weight: 700;
+}
+
+.pedido__dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .pedido__codigo {
@@ -1385,6 +1413,106 @@ fieldset {
 .selo--status {
   background: #fff7ed;
   color: var(--laranja-escuro);
+}
+
+.selo--sucesso {
+  background: #e7f6ec;
+  color: #146c2e;
+}
+
+.selo--cancelado {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+/* ---------- 15e. Pagamento (RF08) ---------- */
+.pagamento {
+  display: grid;
+  gap: 1rem;
+}
+
+.pagamento .opcoes {
+  padding: 0;
+  border: none;
+}
+
+.pagamento__painel,
+.form-pagamento {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.pagamento__painel > *,
+.form-pagamento > * {
+  width: 100%;
+}
+
+.pagamento__painel > .botao,
+.form-pagamento > .botao {
+  width: auto;
+}
+
+.pagamento__painel p {
+  margin: 0;
+}
+
+/* Validade e CVV lado a lado (um embaixo do outro no celular) */
+.form-pagamento__linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 1rem;
+}
+
+/* Código Pix e linha do boleto: texto comprido que quebra em qualquer ponto */
+.pagamento__codigo {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9rem;
+  word-break: break-all;
+  resize: none;
+}
+
+.processando:empty {
+  display: none;
+}
+
+.processando {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--raio);
+  background: var(--azul-claro);
+  font-weight: 600;
+}
+
+.processando .carregando__circulo {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+}
+
+.cartoes-teste {
+  padding: 0.75rem 1rem;
+  border-left: 5px solid var(--azul);
+  border-radius: var(--raio);
+  background: var(--azul-claro);
+  font-size: 0.9rem;
+}
+
+.cartoes-teste summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cartoes-teste ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.cartoes-teste p {
+  margin: 0.5rem 0 0;
 }
 
 /* ---------- 16. Estados: carregando, erro e não encontrada ---------- */

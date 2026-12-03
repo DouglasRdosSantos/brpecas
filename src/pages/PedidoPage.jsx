@@ -3,19 +3,56 @@ import { Link, useParams } from "react-router";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NaoEncontrada from "../components/NaoEncontrada";
+import PagamentoPedido from "../components/PagamentoPedido";
 import { buscarPedido } from "../database/pedidos";
+import { STATUS, cancelarPedido } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { textoPrazo } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
 
-// Página de um pedido: aparece logo depois de confirmar a compra (RF07).
+const formatarDataHora = (data) =>
+  new Date(data).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" });
+
+// Texto do pagamento já aprovado, ex.: "Cartão Visa final 1111, 3x de R$ 50,00"
+const descreverPagamento = (pagamento) => {
+  switch (pagamento.metodo) {
+    case "cartao": {
+      const parcelas =
+        pagamento.parcelas > 1
+          ? `${pagamento.parcelas}x de ${formatarPreco(pagamento.valor_parcela)}`
+          : "à vista";
+      return `Cartão ${pagamento.bandeira} final ${pagamento.final}, ${parcelas}`;
+    }
+    case "pix":
+      return "Pix";
+    case "boleto":
+      return "Boleto";
+    case "carteira":
+      return `Carteira digital (${pagamento.carteira})`;
+    default:
+      return pagamento.metodo;
+  }
+};
+
+// Mensagem do topo, conforme a situação do pedido
+const mensagemTopo = (pedido) => {
+  if (pedido.status === STATUS.pago) return { texto: "Pagamento aprovado!", tipo: "sucesso" };
+  if (pedido.status === STATUS.cancelado) return { texto: "Pedido cancelado.", tipo: "cancelado" };
+  if (pedido.pagamento?.metodo === "boleto") return { texto: "Aguardando o pagamento do boleto.", tipo: "pendente" };
+  return { texto: "Pedido registrado! Falta só o pagamento.", tipo: "pendente" };
+};
+
+// Página de um pedido (RF07) com o pagamento (RF08).
 // A rota usa o RotaCliente; o buscarPedido só devolve pedidos do próprio cliente.
 const PedidoPage = () => {
   const { id } = useParams();
   const { usuario } = useSessao();
   const [pedido, setPedido] = useState(undefined); // undefined = carregando
   const [erro, setErro] = useState("");
+  const [erroCancelar, setErroCancelar] = useState("");
+  const [pagando, setPagando] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
 
   useEffect(() => {
     let ignorar = false;
@@ -32,31 +69,94 @@ const PedidoPage = () => {
     };
   }, [id, usuario.id]);
 
+  // Busca de novo depois de pagar, gerar Pix/boleto ou cancelar
+  const recarregar = async () => {
+    const atualizado = await buscarPedido(id, usuario.id);
+    setPedido(atualizado ?? null);
+  };
+
+  const cancelar = async () => {
+    if (pagando || cancelando) return;
+    if (!window.confirm(`Cancelar o pedido ${pedido.numero}? As peças voltam para o estoque.`)) return;
+
+    setCancelando(true);
+    setErroCancelar("");
+    try {
+      const resultado = await cancelarPedido(pedido.id, usuario.id);
+      if (!resultado.ok) setErroCancelar(resultado.erro);
+      await recarregar();
+    } catch (falha) {
+      console.error(falha);
+      setErroCancelar("Não foi possível cancelar o pedido. Tente de novo.");
+    } finally {
+      setCancelando(false);
+    }
+  };
+
   if (erro) return <MensagemErro mensagem={erro} />;
   if (pedido === undefined) return <Carregando />;
   if (pedido === null) return <NaoEncontrada />;
 
-  const data = new Date(pedido.criado_em).toLocaleString("pt-BR", {
-    dateStyle: "long",
-    timeStyle: "short",
-  });
+  const pendente = pedido.status === STATUS.pendente;
+  const topo = mensagemTopo(pedido);
 
   return (
     <article className="pedido">
       <header className="pedido__topo">
-        <p className="pedido__sucesso" role="status">
-          Pedido registrado!
+        {/* role="status": o leitor de tela anuncia quando o pagamento é aprovado */}
+        <p className={`pedido__mensagem pedido__mensagem--${topo.tipo}`} role="status">
+          {topo.texto}
         </p>
         <h1>Pedido {pedido.numero}</h1>
-        <p>Feito em {data}</p>
+        <p>Feito em {formatarDataHora(pedido.criado_em)}</p>
         <p>
-          Situação: <span className="selo selo--status">{pedido.status}</span>
+          Situação: <span className={`selo selo--status selo--${topo.tipo}`}>{pedido.status}</span>
         </p>
-        <p className="campo__dica">
-          Enviamos a confirmação para {usuario.email}. Você vai receber outro e-mail quando o
-          pagamento for confirmado.
-        </p>
+        {pendente && (
+          <p className="campo__dica">
+            As peças ficam reservadas para você. Assim que o pagamento for aprovado, mandamos um
+            e-mail para {usuario.email}.
+          </p>
+        )}
       </header>
+
+      {pendente && (
+        <section className="checkout__secao" aria-labelledby="titulo-pagamento">
+          <h2 id="titulo-pagamento">Pagamento de {formatarPreco(pedido.total)}</h2>
+          <PagamentoPedido
+            pedido={pedido}
+            usuarioId={usuario.id}
+            onAtualizado={recarregar}
+            onOcupado={setPagando}
+          />
+        </section>
+      )}
+
+      {pedido.status === STATUS.pago && (
+        <section className="checkout__secao" aria-labelledby="titulo-pagamento">
+          <h2 id="titulo-pagamento">Pagamento</h2>
+          <dl className="pedido__dados">
+            <dt>Forma</dt>
+            <dd>{descreverPagamento(pedido.pagamento)}</dd>
+            <dt>Aprovado em</dt>
+            <dd>{formatarDataHora(pedido.pagamento.pago_em)}</dd>
+            {pedido.pagamento.autorizacao && (
+              <>
+                <dt>Autorização</dt>
+                <dd>{pedido.pagamento.autorizacao}</dd>
+              </>
+            )}
+          </dl>
+          <p>Agora vamos separar as suas peças. O prazo de entrega começa a contar a partir de hoje.</p>
+        </section>
+      )}
+
+      {pedido.status === STATUS.cancelado && (
+        <p className="resumo__alerta">
+          Este pedido foi cancelado em {formatarDataHora(pedido.cancelado_em)}. Nada foi cobrado e as
+          peças voltaram para o estoque.
+        </p>
+      )}
 
       <section aria-labelledby="titulo-itens">
         <h2 id="titulo-itens">Itens</h2>
@@ -119,9 +219,23 @@ const PedidoPage = () => {
         </section>
       </div>
 
-      <Link to="/" className="botao botao--primario">
-        Continuar comprando
-      </Link>
+      {erroCancelar && <MensagemErro mensagem={erroCancelar} />}
+
+      <div className="caixa-centro__botoes">
+        <Link to="/" className="botao botao--primario">
+          Continuar comprando
+        </Link>
+        {pendente && (
+          <button
+            type="button"
+            className="botao botao--perigo"
+            onClick={cancelar}
+            disabled={pagando || cancelando}
+          >
+            {cancelando ? "Cancelando..." : "Cancelar pedido"}
+          </button>
+        )}
+      </div>
     </article>
   );
 };

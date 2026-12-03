@@ -284,6 +284,9 @@ const Checkout = () => {
           >
             {enviando ? "Registrando pedido..." : "Confirmar pedido"}
           </button>
+          <p className="campo__dica">
+            Você escolhe a forma de pagamento (cartão, Pix, boleto ou carteira digital) na próxima tela.
+          </p>
           <Link to="/carrinho" className="resumo__voltar">
             Voltar ao carrinho
           </Link>
