@@ -1,24 +1,74 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import SeloPeca from "../components/SeloPeca";
 import TabelaCompatibilidade from "../components/TabelaCompatibilidade";
 import NaoEncontrada from "../components/NaoEncontrada";
-import pecasExemplo from "../data/pecasExemplo";
+import Carregando from "../components/Carregando";
+import MensagemErro from "../components/MensagemErro";
+import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
+import { buscarPeca } from "../database/db";
 import { formatarPreco } from "../utils/formatarPreco";
+import { podeComprar } from "../utils/regrasCarrinho";
+import { useCarrinho } from "../context/useCarrinho";
+import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
+import { useSessao } from "../context/useSessao";
 
-// PÁGINA TEMPORÁRIA: procura a peça nos dados de exemplo.
 const PecaPage = () => {
-  // O id vem da URL como TEXTO ("5"), por isso convertemos com Number()
   const { id } = useParams();
-  const peca = pecasExemplo.find((item) => item.id === Number(id));
+  const { ehAdmin } = useSessao();
+  const { quantidadeDe } = useCarrinho();
+  const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
+    useAdicionarAoCarrinho();
+  const [peca, setPeca] = useState(null);
+  const [pecaOposta, setPecaOposta] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  // Roda de novo quando o id da URL muda (ex.: clicar em "Ver também: Farol direito")
+  useEffect(() => {
+    // Se o usuário trocar de peça antes da busca anterior terminar,
+    // "ignorar" impede que a resposta antiga apareça por cima da nova.
+    let ignorar = false;
+
+    const carregar = async () => {
+      try {
+        const encontrada = await buscarPeca(id);
+
+        // RN-05: se a peça tem lado, buscamos também a peça do lado oposto
+        const oposta = encontrada?.par_lado_id ? await buscarPeca(encontrada.par_lado_id) : null;
+
+        if (ignorar) return;
+        setPeca(encontrada ?? null); // ?? null: undefined (não achou) vira null
+        setPecaOposta(oposta ?? null);
+        setErro("");
+      } catch (erro) {
+        console.error(erro);
+        if (!ignorar) setErro("Não foi possível carregar a peça.");
+      } finally {
+        if (!ignorar) setCarregando(false);
+      }
+    };
+    carregar();
+
+    return () => {
+      ignorar = true;
+    };
+  }, [id]);
+
+  if (carregando) {
+    return <Carregando />;
+  }
+
+  if (erro) {
+    return <MensagemErro mensagem={erro} />;
+  }
 
   if (!peca) {
     return <NaoEncontrada />;
   }
 
-  // RN-05: se a peça tem lado, procuramos a peça do lado oposto para oferecer o link
-  const pecaOposta = peca.par_lado_id
-    ? pecasExemplo.find((item) => item.id === peca.par_lado_id)
-    : null;
+  const disponivel = podeComprar(peca);
+  const noCarrinho = quantidadeDe(peca.id);
 
   return (
     <article className="detalhe">
@@ -50,14 +100,24 @@ const PecaPage = () => {
           </p>
         )}
 
+        {noCarrinho > 0 && (
+          <p className="detalhe__no-carrinho">Você tem {noCarrinho} desta peça no carrinho.</p>
+        )}
+
         <div className="detalhe__botoes">
-          {/* Por enquanto o botão não faz nada: o carrinho é a próxima etapa */}
-          <button type="button" className="botao botao--destaque" disabled={peca.estoque === 0}>
-            {peca.estoque === 0 ? "Indisponível" : "Adicionar ao carrinho"}
+          <button
+            type="button"
+            className="botao botao--destaque"
+            disabled={!disponivel}
+            onClick={() => adicionarPeca(peca, pecaOposta)}
+          >
+            {disponivel ? "Adicionar ao carrinho" : "Indisponível"}
           </button>
-          <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
-            Editar peça
-          </Link>
+          {ehAdmin && (
+            <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
+              Editar peça
+            </Link>
+          )}
           <Link to="/" className="botao botao--secundario">
             Voltar
           </Link>
@@ -68,6 +128,13 @@ const PecaPage = () => {
         <h2 id="titulo-compat">Compatibilidade</h2>
         <TabelaCompatibilidade compatibilidades={peca.compatibilidades} />
       </section>
+
+      <NotificacaoCarrinho
+        notificacao={notificacao}
+        onAdicionarOposta={adicionarOposta}
+        onRecusarOposta={recusarOposta}
+        onFechar={fecharNotificacao}
+      />
     </article>
   );
 };

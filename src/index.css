@@ -244,6 +244,45 @@ a {
   box-shadow: inset 0 -3px 0 var(--laranja-claro);
 }
 
+/* Nome de quem está logado, com a "foto" (a inicial do nome num círculo) */
+.menu__usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--branco);
+  font-weight: 600;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--laranja-claro);
+  color: var(--azul-marinho);
+  font-weight: 800;
+}
+
+.menu__sair {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8fa3bf;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--branco);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu__sair:hover {
+  background: var(--azul);
+}
+
 .badge {
   min-width: 1.5rem;
   padding: 0 0.4rem;
@@ -271,6 +310,21 @@ a {
   color: var(--branco);
   font-weight: 800;
   font-size: 1.1rem;
+}
+
+.rodape__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rodape a {
+  display: inline-block;
+  padding: 0.5rem 0; /* área de clique maior, sem mudar o visual */
+  color: var(--branco);
 }
 
 /* ---------- 6. Cabeçalho da página ---------- */
@@ -373,6 +427,60 @@ fieldset {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 1rem;
   padding: 1rem;
+}
+
+/* Os dois grupos de filtros (veículo e peça) um embaixo do outro */
+.filtros-grupo {
+  display: grid;
+  gap: 1rem;
+}
+
+.filtros__limpar {
+  justify-self: start; /* o botão fica do tamanho do texto, não da linha toda */
+}
+
+/* Linha acima da grade: "12 peças encontradas" + "Ordenar por" */
+.catalogo__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.catalogo__contagem {
+  margin: 0;
+  font-weight: 600;
+  color: var(--cinza-texto);
+  scroll-margin-top: 1rem; /* ao receber foco, não fica colado no topo da tela */
+}
+
+.catalogo__ordem {
+  width: min(100%, 220px);
+}
+
+/* Paginação */
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.paginacao__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paginacao__numero {
+  min-width: 44px; /* área de toque confortável no celular */
 }
 
 /* ---------- 9. Grade e cartões de peça ---------- */
@@ -769,6 +877,514 @@ fieldset {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* ---------- 15b. Carrinho funcionando: regras, mensagens e notificação ---------- */
+.item-carrinho__regra {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--cinza-texto);
+}
+
+/* Mensagens que começam vazias (role="status") não ocupam espaço até ter texto */
+.item-carrinho__dica,
+.carrinho__mensagem {
+  margin: 0;
+  max-width: 16rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--laranja-escuro);
+}
+
+.carrinho__mensagem {
+  max-width: none;
+  color: var(--azul);
+}
+
+.carrinho__mensagem:not(:empty) {
+  margin-bottom: 1rem;
+}
+
+.carrinho__limpar {
+  margin-top: 1rem;
+}
+
+.carrinho-vazio {
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.detalhe__no-carrinho {
+  font-weight: 600;
+  color: var(--azul);
+}
+
+/* Notificação fixa no canto da tela, depois de clicar em "Adicionar" */
+.notificacao {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem; /* no celular ocupa a largura toda (com margem) */
+  z-index: 10;
+  padding: 1rem;
+  border-left: 5px solid var(--azul);
+  border-radius: var(--raio);
+  background: var(--branco);
+  box-shadow: 0 6px 24px rgba(11, 37, 69, 0.25);
+}
+
+.notificacao--erro {
+  border-left-color: var(--vermelho);
+}
+
+.notificacao__texto {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+/* O aviso do lado oposto dentro da notificação não precisa da margem de baixo */
+.notificacao .aviso {
+  margin-bottom: 0.75rem;
+}
+
+.notificacao__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .notificacao {
+    left: auto;
+    width: 26rem;
+  }
+}
+
+/* ---------- 15c. Conta: cadastro, login, senha e e-mails ---------- */
+.form-conta {
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+  padding: 1.25rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.form-conta > .botao {
+  justify-self: start;
+}
+
+.form-conta p {
+  margin: 0;
+}
+
+.form-conta__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.form-conta__link-direita {
+  text-align: right;
+}
+
+.campo__dica {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cinza-texto);
+}
+
+/* Botão de radio: o texto também é clicável (o <input> fica dentro do <label>) */
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.opcao input {
+  width: 1.25rem;
+  min-height: auto;
+  height: 1.25rem;
+}
+
+/* Senha com o botão de olho dentro da mesma linha */
+.campo-senha {
+  display: flex;
+}
+
+.campo-senha input {
+  flex: 1;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.campo-senha__olho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  border: 1px solid #7b8794;
+  border-left: none;
+  border-radius: 0 var(--raio) var(--raio) 0;
+  background: var(--azul-claro);
+  color: var(--azul-marinho);
+  cursor: pointer;
+}
+
+.campo-senha__olho svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.campo-senha__olho[aria-pressed="true"] {
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+/* Lista de regras da senha: fica verde conforme cada regra é cumprida */
+.regras-senha {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--cinza-texto);
+}
+
+.regras-senha__ok {
+  color: #146c2e; /* verde com contraste de 6:1 no branco */
+  font-weight: 600;
+}
+
+/* Caixa de mensagem centralizada (conta criada, senha alterada, link inválido...) */
+.caixa-centro {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 36rem;
+  padding: 1.5rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.caixa-centro h1,
+.caixa-centro p {
+  margin: 0;
+}
+
+.caixa-centro__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.caixa-centro__status:empty {
+  display: none;
+}
+
+.caixa-centro__status {
+  color: var(--azul);
+  font-weight: 600;
+}
+
+/* Aviso de que algo é simulação (e-mails) */
+.aviso-simulacao {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 5px solid var(--azul);
+  border-radius: var(--raio);
+  background: var(--azul-claro);
+}
+
+.caixa-centro .aviso-simulacao,
+.form-conta .aviso-simulacao {
+  margin: 0;
+}
+
+/* Caixa de e-mails simulada */
+.emails {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.email {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 1rem 1.25rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.email p {
+  margin: 0;
+}
+
+.email__assunto {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.email__meta {
+  font-size: 0.9rem;
+  color: var(--cinza-texto);
+}
+
+.email__codigo strong {
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+  color: var(--azul-marinho);
+}
+
+/* Painel do administrador */
+.painel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel__atalho {
+  display: grid;
+  gap: 0.25rem;
+  height: 100%;
+  padding: 1.25rem;
+  border-top: 4px solid var(--laranja);
+  border-radius: var(--raio);
+  background: var(--branco);
+  box-shadow: var(--sombra);
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.painel__atalho strong {
+  color: var(--azul-marinho);
+  font-size: 1.15rem;
+}
+
+.painel__atalho:hover strong {
+  text-decoration: underline;
+}
+
+.painel__nota {
+  margin-top: 1.5rem;
+  color: var(--cinza-texto);
+}
+
+/* Página de texto (termos) */
+.texto-longo {
+  max-width: 48rem;
+}
+
+.texto-longo li {
+  margin-bottom: 0.5rem;
+}
+
+/* ---------- 15d. Checkout e pedido (RF07) ---------- */
+.checkout {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.checkout__etapas {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.checkout__secao {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: 1.25rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.checkout__secao h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.checkout__secao > * {
+  width: 100%;
+}
+
+.checkout__secao > .botao {
+  width: auto;
+}
+
+/* Lista de opções (endereços, fretes): cada uma num cartão clicável */
+.opcoes--lista {
+  flex-direction: column;
+  padding: 0;
+  border: none;
+}
+
+.opcao--cartao {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  cursor: pointer;
+}
+
+.opcao--cartao:has(input:checked) {
+  border: 2px solid var(--azul);
+  background: var(--azul-claro);
+}
+
+.opcao--cartao input {
+  flex-shrink: 0;
+}
+
+.form-endereco {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-endereco__cep {
+  max-width: 14rem;
+}
+
+.form-endereco__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 1rem;
+}
+
+.form-endereco__largo {
+  grid-column: 1 / -1;
+}
+
+/* Resumo do pedido (checkout e página do pedido) */
+.resumo__itens {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.resumo__itens li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.resumo__valores {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.resumo__valores dd {
+  margin: 0;
+  text-align: right;
+}
+
+.resumo__valores .resumo__total {
+  font-weight: 800;
+}
+
+.resumo__alerta {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--laranja);
+  background: #fff7ed;
+  font-size: 0.9rem;
+}
+
+.resumo__botao {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.resumo__voltar {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .checkout {
+    grid-template-columns: 1fr 340px;
+  }
+
+  /* O resumo acompanha a rolagem da página */
+  .checkout .resumo {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.pedido {
+  display: grid;
+  /* minmax(0, 1fr): a coluna pode ficar mais estreita que a tabela de itens.
+     Sem isso, a tabela alarga a página inteira no celular, em vez de rolar sozinha. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.pedido > * {
+  width: 100%;
+}
+
+.pedido > .botao {
+  width: auto;
+}
+
+.pedido__topo h1,
+.pedido__topo p {
+  margin: 0 0 0.5rem;
+}
+
+.pedido__sucesso {
+  color: #146c2e;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.pedido__codigo {
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.pedido__colunas {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .pedido__colunas {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.selo--status {
+  background: #fff7ed;
+  color: var(--laranja-escuro);
 }
 
 /* ---------- 16. Estados: carregando, erro e não encontrada ---------- */
