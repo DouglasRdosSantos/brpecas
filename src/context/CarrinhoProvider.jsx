@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { CarrinhoContext } from "./CarrinhoContext";
+import { useSessao } from "./useSessao";
+import { listarPecas } from "../database/db";
+import { buscarCarrinhoDoUsuario, salvarCarrinhoDoUsuario } from "../database/usuarios";
 import {
   ajustarQuantidade,
   passoQuantidade,
@@ -7,8 +10,10 @@ import {
   quantidadeMaxima,
 } from "../utils/regrasCarrinho";
 
-// O carrinho fica no localStorage do navegador: continua lá ao recarregar a página.
-// Ele guarda só { id, quantidade }. Nome, preço e estoque vêm sempre do banco,
+// Onde o carrinho fica guardado (RF06):
+// - VISITANTE: no localStorage do navegador (continua lá ao recarregar a página).
+// - LOGADO: na conta, no banco. Ao entrar, o carrinho de visitante é juntado ao da conta.
+// O carrinho guarda só { id, quantidade }. Nome, preço e estoque vêm sempre do banco,
 // assim uma mudança de preço feita pelo administrador já aparece no carrinho.
 const CHAVE = "br-pecas-carrinho";
 const CHAVE_RECUSADOS = "br-pecas-lados-recusados";
@@ -24,9 +29,43 @@ const lerLista = (armazenamento, chave) => {
   }
 };
 
-export const CarrinhoProvider = ({ children }) => {
-  // Passamos uma FUNÇÃO: o React só a chama na primeira renderização
-  const [itens, setItens] = useState(() => lerLista(localStorage, CHAVE));
+// Junta o carrinho da conta com o do visitante: a mesma peça nos dois tem as quantidades somadas.
+// Depois aplica as regras (estoque e pares), porque a soma pode passar do estoque.
+const juntarCarrinhos = (daConta, doVisitante, pecas) => {
+  const quantidades = new Map(); // id da peça -> quantidade
+  [...daConta, ...doVisitante].forEach((item) => {
+    quantidades.set(item.id, (quantidades.get(item.id) ?? 0) + item.quantidade);
+  });
+
+  const resultado = [];
+  quantidades.forEach((quantidade, id) => {
+    const peca = pecas.find((p) => p.id === id);
+    if (peca && podeComprar(peca)) {
+      resultado.push({ id, quantidade: ajustarQuantidade(peca, quantidade) });
+    }
+  });
+  return resultado;
+};
+
+// Recria o carrinho sempre que alguém entra ou sai da conta.
+// A "key" diferente faz o React montar um CarrinhoProvider novo, do zero:
+// quem sai da conta não deixa o carrinho dele para o próximo que usar o computador.
+export const CarrinhoDaSessao = ({ children }) => {
+  const { usuario } = useSessao();
+  const usuarioId = usuario?.id ?? null;
+
+  return (
+    <CarrinhoProvider key={usuarioId ?? "visitante"} usuarioId={usuarioId}>
+      {children}
+    </CarrinhoProvider>
+  );
+};
+
+export const CarrinhoProvider = ({ children, usuarioId = null }) => {
+  // Visitante: lê do localStorage na hora. Logado: começa vazio e busca no banco.
+  const [itens, setItens] = useState(() => (usuarioId ? [] : lerLista(localStorage, CHAVE)));
+  // false enquanto o carrinho da conta ainda está vindo do banco
+  const [carregado, setCarregado] = useState(usuarioId === null);
 
   // RN-05: peças em que o cliente já respondeu "Não, obrigado" ao aviso do lado oposto.
   // Fica no sessionStorage: vale enquanto a aba estiver aberta (mesmo recarregando a página).
@@ -34,10 +73,46 @@ export const CarrinhoProvider = ({ children }) => {
     lerLista(sessionStorage, CHAVE_RECUSADOS)
   );
 
-  // Toda vez que os itens mudam, salva no localStorage
+  // Logado: busca o carrinho da conta e junta com o do visitante (se houver)
   useEffect(() => {
-    localStorage.setItem(CHAVE, JSON.stringify(itens));
-  }, [itens]);
+    if (usuarioId === null) return;
+    let ignorar = false;
+
+    const carregar = async () => {
+      try {
+        const [daConta, pecas] = await Promise.all([
+          buscarCarrinhoDoUsuario(usuarioId),
+          listarPecas(),
+        ]);
+        if (ignorar) return;
+
+        setItens(juntarCarrinhos(daConta, lerLista(localStorage, CHAVE), pecas));
+        // O carrinho de visitante já foi para a conta: apaga para não somar de novo
+        localStorage.removeItem(CHAVE);
+      } catch (erro) {
+        console.error("Não foi possível carregar o carrinho da conta.", erro);
+      } finally {
+        if (!ignorar) setCarregado(true);
+      }
+    };
+    carregar();
+
+    return () => {
+      ignorar = true;
+    };
+  }, [usuarioId]);
+
+  // Toda vez que os itens mudam, salva: no localStorage (visitante) ou na conta (logado).
+  // Logado: só depois de carregar, senão a lista vazia do começo apagaria o carrinho salvo.
+  useEffect(() => {
+    if (usuarioId === null) {
+      localStorage.setItem(CHAVE, JSON.stringify(itens));
+    } else if (carregado) {
+      salvarCarrinhoDoUsuario(usuarioId, itens).catch((erro) =>
+        console.error("Não foi possível salvar o carrinho na conta.", erro)
+      );
+    }
+  }, [itens, usuarioId, carregado]);
 
   useEffect(() => {
     sessionStorage.setItem(CHAVE_RECUSADOS, JSON.stringify(ladosRecusados));
@@ -123,6 +198,7 @@ export const CarrinhoProvider = ({ children }) => {
     <CarrinhoContext.Provider
       value={{
         itens,
+        carregado,
         totalItens,
         quantidadeDe,
         adicionar,

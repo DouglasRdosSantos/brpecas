@@ -5,8 +5,9 @@ import adminInicial from "../data/adminInicial";
 
 const NOME_BANCO = "br-pecas-db";
 // Versão 1: tabela de peças. Versão 2: tabelas de usuários e de e-mails.
-// Quem já tinha a versão 1 no navegador ganha as tabelas novas sem perder as peças.
-const VERSAO = 2;
+// Versão 3: tabela de pedidos.
+// Quem já tinha uma versão antiga no navegador ganha as tabelas novas sem perder nada.
+const VERSAO = 3;
 const TABELA = "pecas";
 
 export const conectarDB = async () => {
@@ -40,6 +41,12 @@ export const conectarDB = async () => {
       // E-mails "enviados" pelo sistema (simulação: não existe servidor de e-mail)
       if (!db.objectStoreNames.contains("emails")) {
         db.createObjectStore("emails", { keyPath: "id", autoIncrement: true });
+      }
+
+      if (!db.objectStoreNames.contains("pedidos")) {
+        const pedidos = db.createObjectStore("pedidos", { keyPath: "id", autoIncrement: true });
+        // Para achar rápido os pedidos de um cliente (RN-02 e "Meus pedidos")
+        pedidos.createIndex("usuario_id", "usuario_id");
       }
     },
   });

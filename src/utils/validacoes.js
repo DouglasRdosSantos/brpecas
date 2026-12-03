@@ -95,3 +95,23 @@ export const regrasSenha = (senha, minimo = 8) => [
 export const senhaForte = (senha, minimo = 8) => regrasSenha(senha, minimo).every((r) => r.ok);
 
 export const TAMANHO_MINIMO_SENHA = { cliente: 8, admin: 12 };
+
+// ---------- Endereço (RF07) ----------
+export const validarCEP = (cep) => somenteDigitos(cep).length === 8;
+
+export const formatarCEP = (cep) => somenteDigitos(cep).replace(/^(\d{5})(\d{3})$/, "$1-$2");
+
+export const UFS = [
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
+  "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+];
+
+// ---------- Chassi / VIN (RN-04) ----------
+// 17 caracteres: letras e números, SEM as letras I, O e Q
+// (elas não são usadas para não confundir com 1 e 0).
+export const limparChassi = (chassi) =>
+  String(chassi ?? "")
+    .toUpperCase()
+    .replace(/\s/g, "");
+
+export const validarChassi = (chassi) => /^[A-HJ-NPR-Z0-9]{17}$/.test(limparChassi(chassi));

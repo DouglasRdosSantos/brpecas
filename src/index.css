@@ -1198,6 +1198,195 @@ fieldset {
   margin-bottom: 0.5rem;
 }
 
+/* ---------- 15d. Checkout e pedido (RF07) ---------- */
+.checkout {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.checkout__etapas {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.checkout__secao {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: 1.25rem;
+  background: var(--branco);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.checkout__secao h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.checkout__secao > * {
+  width: 100%;
+}
+
+.checkout__secao > .botao {
+  width: auto;
+}
+
+/* Lista de opções (endereços, fretes): cada uma num cartão clicável */
+.opcoes--lista {
+  flex-direction: column;
+  padding: 0;
+  border: none;
+}
+
+.opcao--cartao {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  cursor: pointer;
+}
+
+.opcao--cartao:has(input:checked) {
+  border: 2px solid var(--azul);
+  background: var(--azul-claro);
+}
+
+.opcao--cartao input {
+  flex-shrink: 0;
+}
+
+.form-endereco {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-endereco__cep {
+  max-width: 14rem;
+}
+
+.form-endereco__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 1rem;
+}
+
+.form-endereco__largo {
+  grid-column: 1 / -1;
+}
+
+/* Resumo do pedido (checkout e página do pedido) */
+.resumo__itens {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.resumo__itens li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.resumo__valores {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.resumo__valores dd {
+  margin: 0;
+  text-align: right;
+}
+
+.resumo__valores .resumo__total {
+  font-weight: 800;
+}
+
+.resumo__alerta {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--laranja);
+  background: #fff7ed;
+  font-size: 0.9rem;
+}
+
+.resumo__botao {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.resumo__voltar {
+  display: inline-block;
+  margin-top: 0.75rem;
+}
+
+@media (min-width: 900px) {
+  .checkout {
+    grid-template-columns: 1fr 340px;
+  }
+
+  /* O resumo acompanha a rolagem da página */
+  .checkout .resumo {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.pedido {
+  display: grid;
+  /* minmax(0, 1fr): a coluna pode ficar mais estreita que a tabela de itens.
+     Sem isso, a tabela alarga a página inteira no celular, em vez de rolar sozinha. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  justify-items: start;
+}
+
+.pedido > * {
+  width: 100%;
+}
+
+.pedido > .botao {
+  width: auto;
+}
+
+.pedido__topo h1,
+.pedido__topo p {
+  margin: 0 0 0.5rem;
+}
+
+.pedido__sucesso {
+  color: #146c2e;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.pedido__codigo {
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.pedido__colunas {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .pedido__colunas {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.selo--status {
+  background: #fff7ed;
+  color: var(--laranja-escuro);
+}
+
 /* ---------- 16. Estados: carregando, erro e não encontrada ---------- */
 .carregando {
   display: flex;

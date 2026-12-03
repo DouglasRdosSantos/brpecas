@@ -299,6 +299,43 @@ export const confirmarCodigoAdmin = async (adminId, codigo) => {
   return { ok: true, usuario: dadosPublicos(admin) };
 };
 
+// ---------- Endereços de entrega (RF07) ----------
+
+export const listarEnderecos = async (usuarioId) => {
+  const db = await conectarDB();
+  const usuario = await db.get(TABELA, usuarioId);
+  return usuario?.enderecos ?? [];
+};
+
+// Guarda um endereço novo na conta e devolve ele com o id
+export const adicionarEndereco = async (usuarioId, endereco) => {
+  const db = await conectarDB();
+  const usuario = await db.get(TABELA, usuarioId);
+  if (!usuario) throw new Error("Usuário não encontrado.");
+
+  // randomUUID cria um id único, como "3b241101-e2bb-4255-8caf-4136c566a962"
+  const novo = { ...endereco, id: crypto.randomUUID() };
+  usuario.enderecos = [...(usuario.enderecos ?? []), novo];
+  await db.put(TABELA, usuario);
+  return novo;
+};
+
+// ---------- Carrinho salvo na conta (RF06) ----------
+
+export const buscarCarrinhoDoUsuario = async (usuarioId) => {
+  const db = await conectarDB();
+  const usuario = await db.get(TABELA, usuarioId);
+  return usuario?.carrinho ?? [];
+};
+
+export const salvarCarrinhoDoUsuario = async (usuarioId, itens) => {
+  const db = await conectarDB();
+  const usuario = await db.get(TABELA, usuarioId);
+  if (!usuario) return;
+  usuario.carrinho = itens;
+  await db.put(TABELA, usuario);
+};
+
 // Link do e-mail de desbloqueio (RNF03)
 export const desbloquearAdmin = async (token) => {
   const admin = await buscarPorToken("token_desbloqueio", token);
