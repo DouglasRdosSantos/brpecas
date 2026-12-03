@@ -11,6 +11,7 @@ import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { categorias } from "../data/pecasExemplo";
 import { listarPecas, excluirPeca } from "../database/db";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
+import { useSessao } from "../context/useSessao";
 import {
   ORDENACOES,
   filtrarPecas,
@@ -26,6 +27,7 @@ const POR_PAGINA = 8;
 const CHAVES_FILTRO = ["montadora", "modelo", "ano", "categoria", "marca", "precoMin", "precoMax"];
 
 const Home = () => {
+  const { ehAdmin } = useSessao();
   const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
     useAdicionarAoCarrinho();
   const [pecas, setPecas] = useState([]);
@@ -188,7 +190,8 @@ const Home = () => {
           <GradePecas
             pecas={pecasDaPagina}
             onAdicionar={adicionarDoCatalogo}
-            onExcluir={removerPeca}
+            // Editar e Excluir só aparecem para o administrador
+            onExcluir={ehAdmin ? removerPeca : undefined}
           />
 
           <Paginacao
