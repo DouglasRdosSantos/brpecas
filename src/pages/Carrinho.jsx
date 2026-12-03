@@ -13,6 +13,7 @@ import { podeComprar } from "../utils/regrasCarrinho";
 const Carrinho = () => {
   const {
     itens,
+    carregado,
     quantidadeDe,
     adicionar,
     alterarQuantidade,
@@ -83,7 +84,8 @@ const Carrinho = () => {
     setMensagem("");
   };
 
-  if (carregando) {
+  // "carregado" é false enquanto o carrinho da conta ainda está vindo do banco
+  if (carregando || !carregado) {
     return <Carregando />;
   }
 
@@ -146,7 +148,13 @@ const Carrinho = () => {
           </button>
         </div>
 
-        <ResumoCarrinho itens={linhas} />
+        <ResumoCarrinho itens={linhas}>
+          <p className="campo__dica">O frete é calculado na próxima etapa.</p>
+          {/* Quem não entrou vai para o login e volta para cá depois (RF07) */}
+          <Link to="/checkout" className="botao botao--destaque resumo__botao">
+            Finalizar compra
+          </Link>
+        </ResumoCarrinho>
       </div>
     </>
   );

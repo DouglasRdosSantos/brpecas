@@ -3,6 +3,7 @@ import Menu from "./components/Menu";
 import Footer from "./components/Footer";
 import NaoEncontrada from "./components/NaoEncontrada";
 import RotaAdmin from "./components/RotaAdmin";
+import RotaCliente from "./components/RotaCliente";
 import Home from "./pages/Home";
 import PecaPage from "./pages/PecaPage";
 import CreatePeca from "./pages/CreatePeca";
@@ -17,6 +18,8 @@ import AdminEntrar from "./pages/AdminEntrar";
 import Painel from "./pages/Painel";
 import Emails from "./pages/Emails";
 import Termos from "./pages/Termos";
+import Checkout from "./pages/Checkout";
+import PedidoPage from "./pages/PedidoPage";
 import { useCarrinho } from "./context/useCarrinho";
 
 // O BrowserRouter NÃO fica aqui: ele está no main.jsx, envolvendo o App inteiro.
@@ -41,6 +44,10 @@ const App = () => {
           <Route path="/" element={<Home />} />
           <Route path="/pecas/:id" element={<PecaPage />} />
           <Route path="/carrinho" element={<Carrinho />} />
+
+          {/* Compra: o RotaCliente manda para o login quem não entrou (RF07) */}
+          <Route path="/checkout" element={<RotaCliente><Checkout /></RotaCliente>} />
+          <Route path="/pedidos/:id" element={<RotaCliente><PedidoPage /></RotaCliente>} />
 
           {/* Conta do cliente */}
           <Route path="/cadastro" element={<Cadastro />} />
