@@ -11,9 +11,11 @@ import { formatarPreco } from "../utils/formatarPreco";
 import { podeComprar } from "../utils/regrasCarrinho";
 import { useCarrinho } from "../context/useCarrinho";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
+import { useSessao } from "../context/useSessao";
 
 const PecaPage = () => {
   const { id } = useParams();
+  const { ehAdmin } = useSessao();
   const { quantidadeDe } = useCarrinho();
   const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
     useAdicionarAoCarrinho();
@@ -111,9 +113,11 @@ const PecaPage = () => {
           >
             {disponivel ? "Adicionar ao carrinho" : "Indisponível"}
           </button>
-          <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
-            Editar peça
-          </Link>
+          {ehAdmin && (
+            <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
+              Editar peça
+            </Link>
+          )}
           <Link to="/" className="botao botao--secundario">
             Voltar
           </Link>

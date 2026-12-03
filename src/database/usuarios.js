@@ -1,0 +1,313 @@
+// database/usuarios.js
+// Cadastro, login e senha de clientes (RF01, RF02) e do administrador (RF03).
+//
+// ATENÇÃO: num sistema real, TUDO isto roda no servidor. No navegador, qualquer
+// pessoa pode abrir o DevTools e mexer no banco. Aqui é uma simulação para
+// mostrar as regras funcionando enquanto o projeto não tem servidor.
+import { conectarDB } from "./db";
+import { enviarEmail } from "./emails";
+import { calcularHash, conferirSenha, criarSenha, gerarCodigo, gerarToken } from "../utils/senha";
+import {
+  TAMANHO_MINIMO_SENHA,
+  limparDocumento,
+  senhaForte,
+  somenteDigitos,
+} from "../utils/validacoes";
+
+const TABELA = "usuarios";
+const UMA_HORA = 60 * 60 * 1000;
+const CINCO_MINUTOS = 5 * 60 * 1000;
+const MAX_TENTATIVAS = 5; // RNF03
+
+const ERRO_LOGIN_CLIENTE = "E-mail ou senha inválidos.";
+const ERRO_LOGIN_ADMIN = "Usuário ou senha inválidos.";
+const ERRO_BLOQUEADO =
+  "Conta bloqueada após 5 tentativas incorretas. Enviamos um link de desbloqueio para o e-mail do administrador.";
+
+// ---------- Funções de apoio ----------
+
+const normalizarEmail = (email) => String(email ?? "").trim().toLowerCase();
+
+// Só o que pode ir para a sessão (nada de hash, token ou código)
+const dadosPublicos = (usuario) => ({
+  id: usuario.id,
+  nome: usuario.nome,
+  email: usuario.email,
+  perfil: usuario.perfil,
+});
+
+const salvar = async (usuario) => {
+  const db = await conectarDB();
+  return await db.put(TABELA, usuario);
+};
+
+const buscarPorEmail = async (email) => {
+  const db = await conectarDB();
+  return await db.getFromIndex(TABELA, "email", normalizarEmail(email));
+};
+
+// Procura o usuário dono de um link (token) enviado por e-mail
+const buscarPorToken = async (campo, token) => {
+  if (!token) return undefined;
+  const db = await conectarDB();
+  const usuarios = await db.getAll(TABELA);
+  return usuarios.find((usuario) => usuario[campo] === token);
+};
+
+// Quando o e-mail não existe, fazemos a conta do hash mesmo assim.
+// Sem isso, a resposta viria mais rápida e entregaria que o e-mail não está cadastrado.
+const gastarTempoDoHash = (senha) => calcularHash(senha, "00".repeat(16));
+
+const enviarEmailVerificacao = (usuario) =>
+  enviarEmail({
+    para: usuario.email,
+    assunto: "Confirme seu e-mail na BR Peças",
+    texto: `Olá, ${usuario.nome}! Falta pouco: clique no link abaixo para ativar sua conta.`,
+    link: `/verificar-email/${usuario.token_verificacao}`,
+    textoLink: "Confirmar meu e-mail",
+  });
+
+// ---------- RF01: cadastro de cliente ----------
+
+// "dados" já chegam com o formato validado pelo formulário.
+// Aqui conferimos o que depende do banco: e-mail e documento repetidos.
+export const cadastrarCliente = async (dados) => {
+  const db = await conectarDB();
+  const email = normalizarEmail(dados.email);
+  const documento = limparDocumento(dados.documento);
+
+  const erros = {};
+  if (await db.getFromIndex(TABELA, "email", email)) {
+    erros.email = "Este e-mail já está cadastrado.";
+  }
+  if (await db.getFromIndex(TABELA, "documento", documento)) {
+    erros.documento = `Este ${dados.tipo_documento} já está cadastrado.`;
+  }
+  if (Object.keys(erros).length > 0) return { ok: false, erros };
+
+  const usuario = {
+    perfil: "cliente",
+    tipo_documento: dados.tipo_documento, // "CPF" ou "CNPJ"
+    nome: dados.nome.trim(),
+    documento,
+    email,
+    celular: somenteDigitos(dados.celular),
+    data_nascimento: dados.data_nascimento,
+    ...(await criarSenha(dados.senha)), // senha_salt e senha_hash
+    verificado: false, // só entra depois de confirmar o e-mail
+    token_verificacao: gerarToken(),
+    aceite_termos_em: new Date().toISOString(), // RNF04: registro do aceite (LGPD)
+    criado_em: new Date().toISOString(),
+  };
+
+  usuario.id = await db.add(TABELA, usuario);
+  await enviarEmailVerificacao(usuario);
+  return { ok: true, email };
+};
+
+// "Reenviar e-mail": gera um link novo (o antigo deixa de valer)
+export const reenviarVerificacao = async (email) => {
+  const usuario = await buscarPorEmail(email);
+  if (!usuario || usuario.verificado) return;
+
+  usuario.token_verificacao = gerarToken();
+  await salvar(usuario);
+  await enviarEmailVerificacao(usuario);
+};
+
+// Link do e-mail de confirmação. Abrir o link duas vezes não dá erro:
+// a conta continua confirmada.
+export const verificarEmail = async (token) => {
+  const usuario = await buscarPorToken("token_verificacao", token);
+  if (!usuario) return false;
+
+  if (!usuario.verificado) {
+    usuario.verificado = true;
+    await salvar(usuario);
+  }
+  return true;
+};
+
+// ---------- RF02: login do cliente ----------
+
+export const entrarCliente = async (email, senha) => {
+  const usuario = await buscarPorEmail(email);
+
+  if (!usuario || usuario.perfil !== "cliente") {
+    await gastarTempoDoHash(senha);
+    return { ok: false, erro: ERRO_LOGIN_CLIENTE };
+  }
+
+  // A mesma mensagem para e-mail errado e senha errada: não dizemos qual campo errou
+  if (!(await conferirSenha(senha, usuario))) {
+    return { ok: false, erro: ERRO_LOGIN_CLIENTE };
+  }
+
+  // Só avisamos da conta não confirmada DEPOIS da senha certa
+  if (!usuario.verificado) {
+    return {
+      ok: false,
+      naoVerificado: true,
+      erro: "Sua conta ainda não foi ativada. Clique no link que enviamos para o seu e-mail.",
+    };
+  }
+
+  return { ok: true, usuario: dadosPublicos(usuario) };
+};
+
+// ---------- Esqueci minha senha (cliente e administrador) ----------
+
+// Responde sempre do mesmo jeito, exista ou não o e-mail (não entrega quem é cliente)
+export const pedirRedefinicao = async (email) => {
+  const usuario = await buscarPorEmail(email);
+  if (!usuario) return;
+
+  usuario.token_redefinicao = gerarToken();
+  usuario.redefinicao_expira_em = Date.now() + UMA_HORA;
+  await salvar(usuario);
+
+  await enviarEmail({
+    para: usuario.email,
+    assunto: "Redefinição de senha",
+    texto:
+      "Recebemos um pedido para trocar a sua senha. O link abaixo vale por 1 hora. " +
+      "Se não foi você, ignore este e-mail: sua senha continua a mesma.",
+    link: `/redefinir-senha/${usuario.token_redefinicao}`,
+    textoLink: "Criar uma nova senha",
+  });
+};
+
+const buscarRedefinicaoValida = async (token) => {
+  const usuario = await buscarPorToken("token_redefinicao", token);
+  if (!usuario || Date.now() > usuario.redefinicao_expira_em) return null;
+  return usuario;
+};
+
+// Para a página saber, antes do formulário, se o link vale e qual regra de senha usar
+export const consultarRedefinicao = async (token) => {
+  const usuario = await buscarRedefinicaoValida(token);
+  return usuario ? { perfil: usuario.perfil } : null;
+};
+
+export const redefinirSenha = async (token, novaSenha) => {
+  const usuario = await buscarRedefinicaoValida(token);
+  if (!usuario) return { ok: false, erro: "Este link é inválido ou já expirou." };
+
+  if (!senhaForte(novaSenha, TAMANHO_MINIMO_SENHA[usuario.perfil])) {
+    return { ok: false, erro: "A senha não cumpre as regras de segurança." };
+  }
+
+  Object.assign(usuario, await criarSenha(novaSenha));
+  // O link só pode ser usado uma vez
+  usuario.token_redefinicao = null;
+  usuario.redefinicao_expira_em = null;
+  await salvar(usuario);
+  return { ok: true, perfil: usuario.perfil };
+};
+
+// ---------- RF03: login do administrador (duas etapas) ----------
+
+// Aceita o nome de usuário ("admin") ou o e-mail
+const buscarAdmin = async (login) => {
+  const db = await conectarDB();
+  const texto = String(login ?? "").trim().toLowerCase();
+  const indice = texto.includes("@") ? "email" : "usuario";
+  const usuario = await db.getFromIndex(TABELA, indice, texto);
+  return usuario?.perfil === "admin" ? usuario : null;
+};
+
+// RNF03: conta a tentativa errada; na 5ª seguida, bloqueia e manda o link de desbloqueio.
+// Devolve true se a conta ficou bloqueada.
+const registrarFalha = async (admin) => {
+  admin.tentativas_falhas = (admin.tentativas_falhas ?? 0) + 1;
+
+  if (admin.tentativas_falhas >= MAX_TENTATIVAS) {
+    admin.bloqueado = true;
+    admin.codigo_2fa = null;
+    admin.token_desbloqueio = gerarToken();
+    await enviarEmail({
+      para: admin.email,
+      assunto: "Conta de administrador bloqueada",
+      texto:
+        "Sua conta foi bloqueada depois de 5 tentativas de acesso incorretas seguidas. " +
+        "Se foi você, use o link abaixo para desbloquear.",
+      link: `/desbloquear/${admin.token_desbloqueio}`,
+      textoLink: "Desbloquear minha conta",
+    });
+  }
+
+  await salvar(admin);
+  return admin.bloqueado;
+};
+
+// 1ª etapa: usuário e senha. Se estiverem certos, envia o código da 2ª etapa.
+export const entrarAdmin = async (login, senha) => {
+  const admin = await buscarAdmin(login);
+
+  if (!admin) {
+    await gastarTempoDoHash(senha);
+    return { ok: false, erro: ERRO_LOGIN_ADMIN };
+  }
+  if (admin.bloqueado) return { ok: false, erro: ERRO_BLOQUEADO };
+
+  if (!(await conferirSenha(senha, admin))) {
+    const bloqueou = await registrarFalha(admin);
+    return { ok: false, erro: bloqueou ? ERRO_BLOQUEADO : ERRO_LOGIN_ADMIN };
+  }
+
+  // RNF02: segunda etapa. Código de 6 números, válido por 5 minutos.
+  admin.codigo_2fa = gerarCodigo();
+  admin.codigo_2fa_expira_em = Date.now() + CINCO_MINUTOS;
+  await salvar(admin);
+
+  await enviarEmail({
+    para: admin.email,
+    assunto: "Seu código de acesso ao painel",
+    texto: "Use o código abaixo para terminar de entrar. Ele vale por 5 minutos.",
+    codigo: admin.codigo_2fa,
+  });
+
+  return { ok: true, adminId: admin.id };
+};
+
+// 2ª etapa: o código que chegou por e-mail
+export const confirmarCodigoAdmin = async (adminId, codigo) => {
+  const db = await conectarDB();
+  const admin = await db.get(TABELA, adminId);
+
+  if (!admin || admin.perfil !== "admin") {
+    return { ok: false, voltar: true, erro: "Entre de novo com usuário e senha." };
+  }
+  if (admin.bloqueado) return { ok: false, voltar: true, erro: ERRO_BLOQUEADO };
+  if (!admin.codigo_2fa || Date.now() > admin.codigo_2fa_expira_em) {
+    return { ok: false, voltar: true, erro: "O código expirou. Entre de novo com usuário e senha." };
+  }
+
+  // Código errado também conta como tentativa (senão daria para chutar os 6 números)
+  if (String(codigo).trim() !== admin.codigo_2fa) {
+    const bloqueou = await registrarFalha(admin);
+    return bloqueou
+      ? { ok: false, voltar: true, erro: ERRO_BLOQUEADO }
+      : { ok: false, erro: "Código incorreto. Confira o e-mail e tente de novo." };
+  }
+
+  // Deu tudo certo: zera as tentativas e apaga o código (ele só vale uma vez)
+  admin.tentativas_falhas = 0;
+  admin.codigo_2fa = null;
+  admin.codigo_2fa_expira_em = null;
+  await salvar(admin);
+  return { ok: true, usuario: dadosPublicos(admin) };
+};
+
+// Link do e-mail de desbloqueio (RNF03)
+export const desbloquearAdmin = async (token) => {
+  const admin = await buscarPorToken("token_desbloqueio", token);
+  if (!admin) return false;
+
+  if (admin.bloqueado) {
+    admin.bloqueado = false;
+    admin.tentativas_falhas = 0;
+    await salvar(admin);
+  }
+  return true;
+};

@@ -1,14 +1,18 @@
 // database/db.js
 import { openDB } from "idb";
 import pecasExemplo from "../data/pecasExemplo";
+import adminInicial from "../data/adminInicial";
 
 const NOME_BANCO = "br-pecas-db";
-const VERSAO = 1;
+// Versão 1: tabela de peças. Versão 2: tabelas de usuários e de e-mails.
+// Quem já tinha a versão 1 no navegador ganha as tabelas novas sem perder as peças.
+const VERSAO = 2;
 const TABELA = "pecas";
 
-const conectarDB = async () => {
+export const conectarDB = async () => {
   return await openDB(NOME_BANCO, VERSAO, {
-    // O upgrade só roda quando o banco é criado (ou quando a VERSAO aumenta)
+    // O upgrade só roda quando o banco é criado (ou quando a VERSAO aumenta).
+    // Cada "if" cria só o que ainda não existe.
     upgrade(db, versaoAntiga, versaoNova, transacao) {
       if (!db.objectStoreNames.contains(TABELA)) {
         db.createObjectStore(TABELA, {
@@ -21,6 +25,21 @@ const conectarDB = async () => {
         // Os ids fixos mantêm os pares de lado (par_lado_id) apontando para a peça certa.
         const tabela = transacao.objectStore(TABELA);
         pecasExemplo.forEach((peca) => tabela.add(peca));
+      }
+
+      if (!db.objectStoreNames.contains("usuarios")) {
+        const usuarios = db.createObjectStore("usuarios", { keyPath: "id", autoIncrement: true });
+        // Índices "unique": o próprio banco recusa dois usuários com o mesmo valor.
+        // Também deixam a busca por e-mail rápida, sem percorrer a tabela toda.
+        usuarios.createIndex("email", "email", { unique: true });
+        usuarios.createIndex("documento", "documento", { unique: true });
+        usuarios.createIndex("usuario", "usuario", { unique: true }); // só o admin tem
+        usuarios.add(adminInicial);
+      }
+
+      // E-mails "enviados" pelo sistema (simulação: não existe servidor de e-mail)
+      if (!db.objectStoreNames.contains("emails")) {
+        db.createObjectStore("emails", { keyPath: "id", autoIncrement: true });
       }
     },
   });
