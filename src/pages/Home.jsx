@@ -1,14 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import CampoBusca from "../components/CampoBusca";
 import Filtros from "../components/Filtros";
 import GradePecas from "../components/GradePecas";
+import Paginacao from "../components/Paginacao";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { categorias } from "../data/pecasExemplo";
 import { listarPecas, excluirPeca } from "../database/db";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
+import {
+  ORDENACOES,
+  filtrarPecas,
+  listarMarcas,
+  listarModelos,
+  listarMontadoras,
+  ordenarPecas,
+} from "../utils/filtrarPecas";
+
+const POR_PAGINA = 8;
+
+// Nomes dos filtros. Cada um vira um pedaço do endereço: /?montadora=Fiat&ano=2018
+const CHAVES_FILTRO = ["montadora", "modelo", "ano", "categoria", "marca", "precoMin", "precoMax"];
 
 const Home = () => {
   const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
@@ -16,13 +31,16 @@ const Home = () => {
   const [pecas, setPecas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [busca, setBusca] = useState("");
-  const [filtros, setFiltros] = useState({
-    categoria: "",
-    marca: "",
-    precoMin: "",
-    precoMax: "",
-  });
+
+  // Busca, filtros, ordem e página ficam no endereço (a parte depois do "?").
+  // Assim, ao abrir uma peça e voltar, o catálogo continua como estava.
+  const [params, setParams] = useSearchParams();
+  const busca = params.get("q") ?? "";
+  const ordem = params.get("ordem") ?? "relevancia";
+  const filtros = Object.fromEntries(CHAVES_FILTRO.map((chave) => [chave, params.get(chave) ?? ""]));
+
+  // Texto "12 peças encontradas": recebe o foco quando a página muda
+  const contagemRef = useRef(null);
 
   // Busca as peças no IndexedDB quando a página abre
   useEffect(() => {
@@ -41,21 +59,64 @@ const Home = () => {
     carregar();
   }, []);
 
-  // Lista de marcas sem repetir: o Set guarda cada valor uma vez só.
-  // Ela é montada a partir das peças do banco, então uma marca nova já aparece no filtro.
-  const marcas = [...new Set(pecas.map((peca) => peca.marca))].sort();
+  // Troca valores do endereço. Valor vazio apaga a chave (o endereço fica mais limpo).
+  // substituir: true troca o endereço sem criar uma entrada nova no histórico,
+  // senão cada letra digitada num filtro viraria um clique a mais no "Voltar".
+  const mudarParams = (mudancas, { substituir = true } = {}) => {
+    const novos = new URLSearchParams(params);
+    Object.entries(mudancas).forEach(([chave, valor]) => {
+      if (valor === "" || valor === null) novos.delete(chave);
+      else novos.set(chave, valor);
+    });
+    setParams(novos, { replace: substituir });
+  };
 
-  // Filtra localmente: a peça só aparece se passar em TODAS as condições.
-  // Um filtro vazio ("") quer dizer "não filtrar por isso".
-  const pecasFiltradas = pecas.filter((peca) => {
-    const nomeOk = peca.nome.toLowerCase().includes(busca.toLowerCase());
-    const categoriaOk = filtros.categoria === "" || peca.categoria === filtros.categoria;
-    const marcaOk = filtros.marca === "" || peca.marca === filtros.marca;
-    const minimoOk = filtros.precoMin === "" || peca.preco >= Number(filtros.precoMin);
-    const maximoOk = filtros.precoMax === "" || peca.preco <= Number(filtros.precoMax);
+  // Qualquer mudança de busca, filtro ou ordem volta para a página 1
+  const mudarFiltro = (nome, valor) => {
+    const mudancas = { [nome]: valor, pagina: null };
+    // Trocou a montadora? O modelo escolhido pode não ser dela, então limpamos
+    if (nome === "montadora") mudancas.modelo = "";
+    mudarParams(mudancas);
+  };
 
-    return nomeOk && categoriaOk && marcaOk && minimoOk && maximoOk;
-  });
+  const limparFiltros = () => {
+    const mudancas = { pagina: null };
+    CHAVES_FILTRO.forEach((chave) => (mudancas[chave] = ""));
+    mudarParams(mudancas);
+  };
+
+  const buscar = (texto) => mudarParams({ q: texto, pagina: null });
+
+  const mudarOrdem = (evento) => {
+    const valor = evento.target.value;
+    mudarParams({ ordem: valor === "relevancia" ? "" : valor, pagina: null });
+  };
+
+  // ---------- Resultado: filtra, ordena e corta a página ----------
+  const resultado = ordenarPecas(filtrarPecas(pecas, busca, filtros), ordem);
+  const totalPaginas = Math.max(1, Math.ceil(resultado.length / POR_PAGINA));
+  // Math.min/max: se o endereço pedir uma página que não existe (ex.: ?pagina=99), corrige
+  const paginaAtual = Math.min(Math.max(1, Number(params.get("pagina")) || 1), totalPaginas);
+  const inicio = (paginaAtual - 1) * POR_PAGINA;
+  const pecasDaPagina = resultado.slice(inicio, inicio + POR_PAGINA);
+
+  const mudarPagina = (numero) => {
+    // Página nova CRIA entrada no histórico: o "Voltar" do navegador volta uma página
+    mudarParams({ pagina: numero === 1 ? "" : String(numero) }, { substituir: false });
+    // Leva o foco (e a rolagem) para o topo da lista
+    contagemRef.current?.focus();
+  };
+
+  let textoContagem = "";
+  if (resultado.length > 0) {
+    textoContagem =
+      resultado.length === 1 ? "1 peça encontrada" : `${resultado.length} peças encontradas`;
+    if (totalPaginas > 1) {
+      textoContagem += ` · página ${paginaAtual} de ${totalPaginas}`;
+    }
+  }
+
+  // ---------- Ações dos cartões ----------
 
   // Procura a peça do lado oposto (RN-05) na lista que já veio do banco
   const adicionarDoCatalogo = (peca) => {
@@ -92,14 +153,48 @@ const Home = () => {
       ) : (
         <div className="catalogo">
           <div className="catalogo__barra">
-            <CampoBusca onBuscar={setBusca} />
-            <Filtros opcoes={{ categorias, marcas }} onChange={setFiltros} />
+            <CampoBusca valorInicial={busca} onBuscar={buscar} />
+            <Filtros
+              valores={filtros}
+              opcoes={{
+                categorias,
+                marcas: listarMarcas(pecas),
+                montadoras: listarMontadoras(pecas),
+                modelos: listarModelos(pecas, filtros.montadora),
+              }}
+              onChange={mudarFiltro}
+              onLimpar={limparFiltros}
+            />
+          </div>
+
+          <div className="catalogo__topo">
+            {/* tabIndex={-1}: deixa receber foco pelo código, sem entrar na ordem do Tab */}
+            <p className="catalogo__contagem" ref={contagemRef} tabIndex={-1} role="status">
+              {textoContagem}
+            </p>
+
+            <div className="campo catalogo__ordem">
+              <label htmlFor="ordenar">Ordenar por</label>
+              <select id="ordenar" value={ordem} onChange={mudarOrdem}>
+                {Object.entries(ORDENACOES).map(([valor, texto]) => (
+                  <option key={valor} value={valor}>
+                    {texto}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <GradePecas
-            pecas={pecasFiltradas}
+            pecas={pecasDaPagina}
             onAdicionar={adicionarDoCatalogo}
             onExcluir={removerPeca}
+          />
+
+          <Paginacao
+            paginaAtual={paginaAtual}
+            totalPaginas={totalPaginas}
+            onMudar={mudarPagina}
           />
         </div>
       )}
