@@ -1,7 +1,7 @@
-// Dados de exemplo usados enquanto o banco (IndexedDB) não existe.
-// Cada objeto tem EXATAMENTE o formato que será salvo no banco na próxima etapa.
-// Assim, quando trocarmos este arquivo pelo db.js, os componentes continuam
-// funcionando sem nenhuma alteração.
+// Peças de exemplo. O db.js grava esta lista no IndexedDB na PRIMEIRA vez
+// que o banco é criado, para a loja não começar vazia.
+// Cada objeto tem EXATAMENTE o formato que fica salvo no banco.
+// Depois disso, as telas leem tudo do banco, e não mais deste arquivo.
 
 // Lista fixa de categorias da loja (usada nos filtros e no formulário).
 export const categorias = ["Freios", "Suspensão", "Iluminação", "Filtros"];

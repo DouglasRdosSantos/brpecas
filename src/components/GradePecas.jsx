@@ -1,7 +1,8 @@
 import PecaCard from "./PecaCard";
 
-// Grade (lista) de cartões. O onExcluir é opcional e só é repassado ao PecaCard.
-const GradePecas = ({ pecas, onExcluir }) => {
+// Grade (lista) de cartões. O onAdicionar e o onExcluir são opcionais
+// e só são repassados ao PecaCard.
+const GradePecas = ({ pecas, onAdicionar, onExcluir }) => {
   if (pecas.length === 0) {
     // role="status" faz o leitor de tela avisar quando a busca não encontra nada
     return (
@@ -15,7 +16,7 @@ const GradePecas = ({ pecas, onExcluir }) => {
     <div className="grade">
       {/* A key precisa ser única e fixa; o id da peça é perfeito para isso */}
       {pecas.map((peca) => (
-        <PecaCard key={peca.id} peca={peca} onExcluir={onExcluir} />
+        <PecaCard key={peca.id} peca={peca} onAdicionar={onAdicionar} onExcluir={onExcluir} />
       ))}
     </div>
   );
