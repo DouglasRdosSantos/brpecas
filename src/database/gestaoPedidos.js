@@ -7,6 +7,7 @@
 import { conectarDB } from "./db";
 import { enviarEmail } from "./emails";
 import { devolverUsoCupom } from "./cupons";
+import { completarGarantias } from "./devolucoes";
 import { STATUS, devolverEstoque } from "./pagamentos";
 import { formatarPreco } from "../utils/formatarPreco";
 
@@ -112,7 +113,7 @@ export const buscarPedidoAdmin = async (pedidoId, adminId) => {
 
   const cliente = await db.get("usuarios", pedido.usuario_id);
   return {
-    ...pedido,
+    ...(await completarGarantias(db, pedido)), // RF15: garantia de cada item
     // Só o necessário para falar com o cliente: nada de senha ou documento
     cliente: cliente
       ? { nome: cliente.nome, email: cliente.email, celular: cliente.celular }
@@ -135,6 +136,9 @@ export const avancarStatus = async (adminId, pedidoId, rastreio = "") => {
     }
 
     const mudancas = { status: proximo };
+    // RF15: a data da entrega conta o prazo de arrependimento (7 dias) e o da garantia
+    if (proximo === STATUS.enviado) mudancas.enviado_em = new Date().toISOString();
+    if (proximo === STATUS.entregue) mudancas.entregue_em = new Date().toISOString();
     if (proximo === STATUS.enviado) {
       if (faltaConferirChassi(atual)) {
         return { erro: "Registre a conferência do chassi (RN-04) antes de enviar." };

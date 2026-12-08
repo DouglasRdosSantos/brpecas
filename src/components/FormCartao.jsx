@@ -1,40 +1,61 @@
 import { useState } from "react";
+import CamposCartao, { CartoesDeTeste } from "./CamposCartao";
 import CampoTexto from "./CampoTexto";
 import { formatarPreco } from "../utils/formatarPreco";
 import {
-  detectarBandeira,
-  formatarNumeroCartao,
-  formatarValidade,
+  APELIDO_MAXIMO,
+  MAX_CARTOES,
+  cartaoVencido,
   opcoesParcelas,
   tamanhoCVV,
+  validarApelido,
   validarCVV,
-  validarNumeroCartao,
-  validarValidade,
+  validarDadosCartao,
 } from "../utils/cartao";
-import { CARTOES_DE_TESTE } from "../utils/gatewaySimulado";
 
-const CAMPOS = ["numero", "nome", "validade", "cvv"];
+const NOVO = "novo"; // valor do radio "Usar outro cartão"
+const CAMPOS = ["numero", "nome", "validade", "cvv", "apelido"]; // ordem do foco quando há erro
+
+// Primeiro cartão salvo que ainda vale; sem nenhum, começa no "cartão novo"
+const escolhaInicial = (cartoes) => cartoes.find((c) => !cartaoVencido(c))?.id ?? NOVO;
 
 // Formulário do cartão de crédito. Não paga nada sozinho: valida e chama o onPagar,
 // que devolve { ok, erro }. Se não deu certo, os dados continuam preenchidos (RNF08),
 // menos o CVV, que é apagado por segurança.
-const FormCartao = ({ total, processando, onPagar }) => {
-  const [dados, setDados] = useState({ numero: "", nome: "", validade: "", cvv: "", parcelas: "1" });
+// cartoesSalvos (RF10): a pessoa pode pagar com um deles digitando só o CVV.
+const FormCartao = ({ total, processando, onPagar, cartoesSalvos = [] }) => {
+  const [escolha, setEscolha] = useState(() => escolhaInicial(cartoesSalvos));
+  const [dados, setDados] = useState({
+    numero: "",
+    nome: "",
+    validade: "",
+    cvv: "",
+    parcelas: "1",
+    salvar: false,
+    apelido: "",
+  });
   const [erros, setErros] = useState({});
 
-  const bandeira = detectarBandeira(dados.numero);
+  const cartaoEscolhido = cartoesSalvos.find((c) => c.id === escolha);
   const parcelas = opcoesParcelas(total);
+  const podeSalvar = cartoesSalvos.length < MAX_CARTOES;
 
-  const alterar = (campo, valor) => setDados({ ...dados, [campo]: valor });
+  const alterar = (campo, valor) => setDados((atual) => ({ ...atual, [campo]: valor }));
+
+  const escolher = (valor) => {
+    setEscolha(valor);
+    setErros({});
+    alterar("cvv", ""); // o CVV é de um cartão só: troca de cartão, apaga
+  };
 
   const validar = () => {
-    const novos = {};
-    if (!validarNumeroCartao(dados.numero) || !bandeira) novos.numero = "Número de cartão inválido.";
-    if (dados.nome.trim().length < 3) novos.nome = "Informe o nome como está no cartão.";
-    if (!validarValidade(dados.validade)) novos.validade = "Validade inválida ou vencida (use MM/AA).";
-    if (!validarCVV(dados.cvv, bandeira)) {
-      novos.cvv = `O código de segurança tem ${tamanhoCVV(bandeira)} números.`;
+    if (cartaoEscolhido) {
+      return validarCVV(dados.cvv, cartaoEscolhido.bandeira)
+        ? {}
+        : { cvv: `O código de segurança tem ${tamanhoCVV(cartaoEscolhido.bandeira)} números.` };
     }
+    const novos = validarDadosCartao(dados);
+    if (dados.salvar && validarApelido(dados.apelido)) novos.apelido = validarApelido(dados.apelido);
     return novos;
   };
 
@@ -50,56 +71,95 @@ const FormCartao = ({ total, processando, onPagar }) => {
       return;
     }
 
-    const resultado = await onPagar(dados);
+    // Cartão salvo: manda só qual cartão e o CVV. Cartão novo: os dados digitados.
+    const resultado = await onPagar(
+      cartaoEscolhido
+        ? { cartaoId: cartaoEscolhido.id, cvv: dados.cvv, parcelas: dados.parcelas }
+        : { ...dados, salvar: podeSalvar && dados.salvar }
+    );
     if (resultado && !resultado.ok) {
-      // "atual =>": os outros campos ficam como a pessoa deixou
-      setDados((atual) => ({ ...atual, cvv: "" }));
+      // Os outros campos ficam como a pessoa deixou
+      alterar("cvv", "");
     }
   };
 
   return (
     <form className="form-pagamento" onSubmit={enviar} noValidate aria-label="Cartão de crédito">
-      <CampoTexto
-        id="cartao-numero"
-        rotulo="Número do cartão"
-        inputMode="numeric"
-        autoComplete="cc-number"
-        placeholder="0000 0000 0000 0000"
-        value={dados.numero}
-        onChange={(e) => alterar("numero", formatarNumeroCartao(e.target.value))}
-        dica={bandeira ? `Bandeira: ${bandeira}` : undefined}
-        erro={erros.numero}
-      />
-      <CampoTexto
-        id="cartao-nome"
-        rotulo="Nome impresso no cartão"
-        autoComplete="cc-name"
-        value={dados.nome}
-        onChange={(e) => alterar("nome", e.target.value.toUpperCase())}
-        erro={erros.nome}
-      />
-      <div className="form-pagamento__linha">
-        <CampoTexto
-          id="cartao-validade"
-          rotulo="Validade"
-          inputMode="numeric"
-          autoComplete="cc-exp"
-          placeholder="MM/AA"
-          value={dados.validade}
-          onChange={(e) => alterar("validade", formatarValidade(e.target.value))}
-          erro={erros.validade}
-        />
+      {cartoesSalvos.length > 0 && (
+        <fieldset className="opcoes opcoes--lista" disabled={processando}>
+          <legend>Qual cartão?</legend>
+          {cartoesSalvos.map((cartao) => {
+            const vencido = cartaoVencido(cartao);
+            return (
+              <label key={cartao.id} className="opcao opcao--cartao">
+                <input
+                  type="radio"
+                  name="cartao-escolha"
+                  checked={escolha === cartao.id}
+                  disabled={vencido}
+                  onChange={() => escolher(cartao.id)}
+                />
+                <span>
+                  <strong>{cartao.apelido}</strong>
+                  <br />
+                  {cartao.bandeira} final {cartao.final} · validade {cartao.validade}
+                  {vencido && " · vencido (atualize em Meus cartões)"}
+                </span>
+              </label>
+            );
+          })}
+          <label className="opcao opcao--cartao">
+            <input
+              type="radio"
+              name="cartao-escolha"
+              checked={escolha === NOVO}
+              onChange={() => escolher(NOVO)}
+            />
+            Usar outro cartão
+          </label>
+        </fieldset>
+      )}
+
+      {cartaoEscolhido ? (
         <CampoTexto
           id="cartao-cvv"
-          rotulo="Código de segurança (CVV)"
+          rotulo={`Código de segurança (CVV) do cartão final ${cartaoEscolhido.final}`}
           inputMode="numeric"
           autoComplete="cc-csc"
           maxLength={4}
           value={dados.cvv}
           onChange={(e) => alterar("cvv", e.target.value.replace(/\D/g, ""))}
+          dica="O CVV não fica salvo: por segurança, pedimos em toda compra."
           erro={erros.cvv}
         />
-      </div>
+      ) : (
+        <>
+          <CamposCartao prefixo="cartao" dados={dados} alterar={alterar} erros={erros} />
+
+          {podeSalvar && (
+            <label className="campo campo--checkbox">
+              <input
+                type="checkbox"
+                checked={dados.salvar}
+                onChange={(e) => alterar("salvar", e.target.checked)}
+              />
+              Salvar este cartão para as próximas compras
+            </label>
+          )}
+          {podeSalvar && dados.salvar && (
+            <CampoTexto
+              id="cartao-apelido"
+              rotulo="Apelido do cartão (opcional)"
+              maxLength={APELIDO_MAXIMO}
+              placeholder="Ex.: Cartão da oficina"
+              value={dados.apelido}
+              onChange={(e) => alterar("apelido", e.target.value)}
+              dica="Guardamos só um código do gateway, a bandeira, a validade e os 4 últimos números. Nunca o número completo nem o CVV."
+              erro={erros.apelido}
+            />
+          )}
+        </>
+      )}
 
       <div className="campo">
         <label htmlFor="cartao-parcelas">Parcelas</label>
@@ -120,17 +180,7 @@ const FormCartao = ({ total, processando, onPagar }) => {
         {processando ? "Processando..." : `Pagar ${formatarPreco(total)}`}
       </button>
 
-      <details className="cartoes-teste">
-        <summary>Cartões de teste (simulação)</summary>
-        <p>Use qualquer nome, uma validade futura e qualquer CVV.</p>
-        <ul>
-          {CARTOES_DE_TESTE.map((cartao) => (
-            <li key={cartao.numero}>
-              <code>{cartao.numero}</code>: {cartao.resultado}
-            </li>
-          ))}
-        </ul>
-      </details>
+      {!cartaoEscolhido && <CartoesDeTeste />}
     </form>
   );
 };

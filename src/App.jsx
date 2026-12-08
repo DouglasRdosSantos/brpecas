@@ -20,12 +20,14 @@ import GerenciarPecas from "./pages/GerenciarPecas";
 import GerenciarPedidos from "./pages/GerenciarPedidos";
 import AdminPedido from "./pages/AdminPedido";
 import GerenciarCupons from "./pages/GerenciarCupons";
+import GerenciarDevolucoes from "./pages/GerenciarDevolucoes";
 import Emails from "./pages/Emails";
 import Termos from "./pages/Termos";
 import Checkout from "./pages/Checkout";
 import PedidoPage from "./pages/PedidoPage";
 import MeusPedidos from "./pages/MeusPedidos";
 import MinhaConta from "./pages/MinhaConta";
+import MeusCartoes from "./pages/MeusCartoes";
 import { useCarrinho } from "./context/useCarrinho";
 
 // O BrowserRouter NÃO fica aqui: ele está no main.jsx, envolvendo o App inteiro.
@@ -56,6 +58,7 @@ const App = () => {
           <Route path="/pedidos" element={<RotaCliente><MeusPedidos /></RotaCliente>} />
           {/* Minha conta: cliente ou admin (a própria página manda para o login quem não entrou) */}
           <Route path="/conta" element={<MinhaConta />} />
+          <Route path="/conta/cartoes" element={<RotaCliente><MeusCartoes /></RotaCliente>} />
           <Route path="/pedidos/:id" element={<RotaCliente><PedidoPage /></RotaCliente>} />
 
           {/* Conta do cliente */}
@@ -74,6 +77,7 @@ const App = () => {
           <Route path="/admin/pedidos" element={<RotaAdmin><GerenciarPedidos /></RotaAdmin>} />
           <Route path="/admin/pedidos/:id" element={<RotaAdmin><AdminPedido /></RotaAdmin>} />
           <Route path="/admin/cupons" element={<RotaAdmin><GerenciarCupons /></RotaAdmin>} />
+          <Route path="/admin/devolucoes" element={<RotaAdmin><GerenciarDevolucoes /></RotaAdmin>} />
           <Route path="/pecas/nova" element={<RotaAdmin><CreatePeca /></RotaAdmin>} />
           <Route path="/pecas/:id/editar" element={<RotaAdmin><EditPeca /></RotaAdmin>} />
 

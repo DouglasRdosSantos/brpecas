@@ -137,7 +137,13 @@ const MinhaConta = () => {
       </section>
 
       <p>
-        {ehAdmin ? <Link to="/admin">Ir para o painel</Link> : <Link to="/pedidos">Ver meus pedidos</Link>}
+        {ehAdmin ? (
+          <Link to="/admin">Ir para o painel</Link>
+        ) : (
+          <>
+            <Link to="/pedidos">Ver meus pedidos</Link> · <Link to="/conta/cartoes">Meus cartões</Link>
+          </>
+        )}
       </p>
     </>
   );

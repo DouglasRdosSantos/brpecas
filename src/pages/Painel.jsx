@@ -36,6 +36,12 @@ const Painel = () => {
           </Link>
         </li>
         <li>
+          <Link to="/admin/devolucoes" className="painel__atalho">
+            <strong>Devoluções e garantia</strong>
+            <span>Analisar, aprovar ou recusar e definir quem paga o frete.</span>
+          </Link>
+        </li>
+        <li>
           <Link to="/emails" className="painel__atalho">
             <strong>E-mails enviados</strong>
             <span>Simulação da caixa de e-mails do sistema.</span>
