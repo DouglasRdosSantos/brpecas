@@ -173,7 +173,7 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
     setItens([]);
   };
 
-  // Confere o carrinho com as peças do banco: tira peças que foram excluídas
+  // Confere o carrinho com as peças do banco: tira peças que foram inativadas
   // ou ficaram sem estoque, e corrige quantidades acima do estoque atual.
   // useCallback mantém a MESMA função entre renderizações, então ela pode ir
   // na lista de dependências de um useEffect sem fazê-lo rodar sem parar.

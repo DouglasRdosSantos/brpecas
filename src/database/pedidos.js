@@ -64,7 +64,10 @@ export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete,
   const linhas = [];
   for (const item of itens) {
     const peca = await tabelaPecas.get(item.id);
-    if (!peca) return cancelar("Uma das peças do carrinho não está mais à venda.");
+    // Conferimos de novo aqui: a peça pode ter sido inativada (RF12) depois de ir para o carrinho
+    if (!peca || peca.ativo === false) {
+      return cancelar("Uma das peças do carrinho não está mais à venda.");
+    }
     if (item.quantidade > peca.estoque) {
       return cancelar(`${peca.nome}: só temos ${peca.estoque} em estoque. Ajuste o carrinho.`);
     }

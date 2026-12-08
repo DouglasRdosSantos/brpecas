@@ -39,7 +39,7 @@ const Carrinho = () => {
         const dados = await listarPecas();
         if (ignorar) return;
         setPecas(dados);
-        // Tira do carrinho peças excluídas ou sem estoque e corrige quantidades
+        // Tira do carrinho peças inativadas ou sem estoque e corrige quantidades
         sincronizar(dados);
       } catch (erro) {
         console.error(erro);

@@ -18,9 +18,15 @@ const Painel = () => {
           </Link>
         </li>
         <li>
-          <Link to="/" className="painel__atalho">
-            <strong>Gerenciar catálogo</strong>
-            <span>Buscar, editar e excluir peças.</span>
+          <Link to="/admin/pecas" className="painel__atalho">
+            <strong>Gerenciar peças</strong>
+            <span>Buscar, editar, inativar peças e atualizar o estoque.</span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/admin/pedidos" className="painel__atalho">
+            <strong>Gerenciar pedidos</strong>
+            <span>Mudar a situação, informar o rastreio, conferir o chassi e cancelar.</span>
           </Link>
         </li>
         <li>

@@ -4,9 +4,16 @@
 // RN-03: item de segurança anda de 2 em 2; os outros, de 1 em 1.
 export const passoQuantidade = (peca) => (peca.item_seguranca ? 2 : 1);
 
+// RF12: o administrador pode inativar uma peça (ela sai de linha, mas não é apagada).
+// Peças antigas, gravadas antes do RF12, não têm o campo "ativo": contam como ativas.
+export const estaAtiva = (peca) => peca.ativo !== false;
+
 // O máximo que dá para comprar é o estoque.
 // Para item de segurança, o maior número PAR que cabe no estoque (estoque 5 → máximo 4).
+// Peça inativa: máximo 0. Assim o carrinho, o catálogo e o checkout tratam
+// a peça como indisponível sem precisar de um "if" novo em cada tela.
 export const quantidadeMaxima = (peca) => {
+  if (!estaAtiva(peca)) return 0;
   const estoque = Math.max(0, Math.floor(Number(peca.estoque) || 0));
   return peca.item_seguranca ? estoque - (estoque % 2) : estoque;
 };

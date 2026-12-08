@@ -23,10 +23,26 @@ import {
   gerarLinhaBoleto,
 } from "../utils/gatewaySimulado";
 
+// Situações do pedido. As três do meio são mudadas pelo administrador (RF13).
 export const STATUS = {
   pendente: STATUS_INICIAL, // "Pendente de pagamento"
   pago: "Pago",
+  separacao: "Em separação",
+  enviado: "Enviado",
+  entregue: "Entregue",
   cancelado: "Cancelado",
+};
+
+// Devolve ao estoque as peças de um pedido cancelado.
+// Recebe a tabela de peças de uma transação que já está aberta, para que
+// devolver o estoque e cancelar o pedido aconteçam juntos (ou nenhum dos dois).
+// Usado no cancelamento pelo cliente (aqui) e pelo administrador (gestaoPedidos.js).
+export const devolverEstoque = async (tabelaPecas, itens) => {
+  for (const item of itens) {
+    const peca = await tabelaPecas.get(item.peca_id);
+    // Peça inativa (RF12) também recebe o estoque de volta: ela pode ser reativada
+    if (peca) await tabelaPecas.put({ ...peca, estoque: peca.estoque + item.quantidade });
+  }
 };
 
 const TRINTA_MINUTOS = 30 * 60 * 1000;
@@ -241,16 +257,12 @@ export const cancelarPedido = async (pedidoId, usuarioId) => {
     return { ok: false, erro: `Este pedido não pode mais ser cancelado (situação: ${atual.status}).` };
   }
 
-  const tabelaPecas = transacao.objectStore("pecas");
-  for (const item of atual.itens) {
-    const peca = await tabelaPecas.get(item.peca_id);
-    // Se a peça foi excluída do catálogo depois do pedido, não há estoque para devolver
-    if (peca) await tabelaPecas.put({ ...peca, estoque: peca.estoque + item.quantidade });
-  }
+  await devolverEstoque(transacao.objectStore("pecas"), atual.itens);
   await tabelaPedidos.put({
     ...atual,
     status: STATUS.cancelado,
     cancelado_em: new Date().toISOString(),
+    cancelado_por: "cliente", // o admin também pode cancelar (RF13)
   });
   await transacao.done;
 

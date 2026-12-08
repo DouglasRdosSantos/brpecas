@@ -5,9 +5,9 @@ import { podeComprar } from "../utils/regrasCarrinho";
 
 // Cartão de uma peça na vitrine.
 // O botão Adicionar só aparece se a página passar o onAdicionar.
-// Os botões Editar e Excluir só aparecem se a página passar o onExcluir:
-// os dois são ações de administrador, então andam juntos.
-const PecaCard = ({ peca, onAdicionar, onExcluir }) => {
+// O botão Editar só aparece com editavel={true} (a página passa isso só para o administrador).
+// Inativar e atualizar o estoque ficam na tela "Gerenciar peças" do painel (RF12).
+const PecaCard = ({ peca, onAdicionar, editavel = false }) => {
   const disponivel = podeComprar(peca);
 
   return (
@@ -40,18 +40,11 @@ const PecaCard = ({ peca, onAdicionar, onExcluir }) => {
           )}
         </div>
 
-        {onExcluir && (
+        {editavel && (
           <div className="card__acoes">
             <Link to={`/pecas/${peca.id}/editar`} className="botao botao--secundario">
               Editar<span className="sr-only"> {peca.nome}</span>
             </Link>
-            <button
-              type="button"
-              className="botao botao--perigo"
-              onClick={() => onExcluir(peca.id)}
-            >
-              Excluir<span className="sr-only"> {peca.nome}</span>
-            </button>
           </div>
         )}
       </div>
