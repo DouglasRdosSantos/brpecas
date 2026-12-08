@@ -86,7 +86,10 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
         ]);
         if (ignorar) return;
 
-        setItens(juntarCarrinhos(daConta, lerLista(localStorage, CHAVE), pecas));
+        const doVisitante = lerLista(localStorage, CHAVE);
+        // "atuais": peças que a pessoa adicionou ENQUANTO o carrinho da conta ainda carregava.
+        // Sem isso, a lista do banco chegaria depois e apagaria essas peças.
+        setItens((atuais) => juntarCarrinhos(daConta, [...doVisitante, ...atuais], pecas));
         // O carrinho de visitante já foi para a conta: apaga para não somar de novo
         localStorage.removeItem(CHAVE);
       } catch (erro) {

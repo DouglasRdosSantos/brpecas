@@ -1,0 +1,266 @@
+// database/pagamentos.js
+// Pagamento do pedido (RF08): cartão, Pix, boleto e carteira digital.
+//
+// Como nos outros arquivos de database: num sistema real isto roda no servidor,
+// e a confirmação do Pix e do boleto chega do gateway sozinha (por "webhook").
+import { conectarDB } from "./db";
+import { enviarEmail } from "./emails";
+import { STATUS_INICIAL } from "./pedidos";
+import { formatarPreco } from "../utils/formatarPreco";
+import { somenteDigitos } from "../utils/validacoes";
+import {
+  detectarBandeira,
+  opcoesParcelas,
+  validarCVV,
+  validarNumeroCartao,
+  validarValidade,
+} from "../utils/cartao";
+import {
+  CARTEIRAS,
+  autorizarCartao,
+  autorizarCarteira,
+  gerarCodigoPix,
+  gerarLinhaBoleto,
+} from "../utils/gatewaySimulado";
+
+export const STATUS = {
+  pendente: STATUS_INICIAL, // "Pendente de pagamento"
+  pago: "Pago",
+  cancelado: "Cancelado",
+};
+
+const TRINTA_MINUTOS = 30 * 60 * 1000;
+const TRES_DIAS = 3 * 24 * 60 * 60 * 1000;
+
+// ---------- Funções de apoio ----------
+
+// Busca o pedido conferindo o dono e se ele ainda está esperando pagamento
+const buscarPedidoPendente = async (db, pedidoId, usuarioId) => {
+  const pedido = await db.get("pedidos", Number(pedidoId));
+  if (!pedido || pedido.usuario_id !== usuarioId) {
+    return { erro: "Pedido não encontrado." };
+  }
+  if (pedido.status !== STATUS.pendente) {
+    return { erro: `Este pedido não está mais aguardando pagamento (situação: ${pedido.status}).` };
+  }
+  return { pedido };
+};
+
+// Muda o pedido SÓ SE ele ainda estiver pendente, lendo de novo dentro de uma transação.
+// Por quê? O cartão espera 1 a 2 segundos pela operadora. Nesse meio-tempo o pedido pode
+// ter sido cancelado (em outra aba, por exemplo). Se gravássemos a cópia lida ANTES da
+// espera, desfaríamos o cancelamento. Devolve o pedido novo, ou null se não estava pendente.
+const atualizarSePendente = async (db, pedidoId, mudar) => {
+  const transacao = db.transaction("pedidos", "readwrite");
+  const atual = await transacao.store.get(Number(pedidoId));
+  if (!atual || atual.status !== STATUS.pendente) {
+    await transacao.done;
+    return null;
+  }
+  const novo = mudar(atual);
+  await transacao.store.put(novo);
+  await transacao.done;
+  return novo;
+};
+
+const ERRO_MUDOU = {
+  ok: false,
+  erro: "A situação do pedido mudou enquanto o pagamento era processado. Nada foi cobrado.",
+};
+
+// Marca como pago e manda o e-mail de confirmação (RF08). Devolve null se não estava pendente.
+// (Num sistema real, nesse caso a loja também cancelaria a autorização no gateway.)
+const confirmarPagamento = async (db, pedido, pagamento) => {
+  const pago = await atualizarSePendente(db, pedido.id, (atual) => ({
+    ...atual,
+    status: STATUS.pago,
+    pagamento: { ...pagamento, pago_em: new Date().toISOString() },
+  }));
+  if (!pago) return null;
+
+  const usuario = await db.get("usuarios", pedido.usuario_id);
+  await enviarEmail({
+    para: usuario.email,
+    assunto: `Pagamento aprovado: pedido ${pedido.numero}`,
+    texto: `Olá, ${usuario.nome}! O pagamento de ${formatarPreco(pedido.total)} foi aprovado. Agora vamos separar as suas peças.`,
+    link: `/pedidos/${pedido.id}`,
+    textoLink: "Ver o pedido",
+  });
+  return pago;
+};
+
+// Guarda a tentativa que não deu certo (sem nenhum dado do cartão), para consulta da loja
+const registrarTentativa = async (db, pedido, metodo, resultado) => {
+  await atualizarSePendente(db, pedido.id, (atual) => ({
+    ...atual,
+    tentativas_pagamento: [
+      ...(atual.tentativas_pagamento ?? []),
+      { metodo, resultado, em: new Date().toISOString() },
+    ],
+  }));
+};
+
+// ---------- Cartão de crédito ----------
+
+// dados: { numero, nome, validade, cvv, parcelas }
+export const pagarComCartao = async (pedidoId, usuarioId, dados) => {
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  // Confere de novo aqui (a tela já conferiu, mas não confiamos só na tela)
+  const bandeira = detectarBandeira(dados.numero);
+  const parcelas = opcoesParcelas(pedido.total).find((opcao) => opcao.vezes === Number(dados.parcelas));
+  if (
+    !validarNumeroCartao(dados.numero) ||
+    !bandeira ||
+    !validarValidade(dados.validade) ||
+    !validarCVV(dados.cvv, bandeira) ||
+    String(dados.nome).trim() === "" ||
+    !parcelas
+  ) {
+    return { ok: false, erro: "Confira os dados do cartão." };
+  }
+
+  let resposta;
+  try {
+    resposta = await autorizarCartao({ numero: dados.numero, valor: pedido.total });
+  } catch (falha) {
+    // RNF08: a comunicação falhou. O pedido continua "Pendente de pagamento"
+    // e a tela mantém os dados preenchidos para tentar de novo.
+    console.warn(falha);
+    await registrarTentativa(db, pedido, "cartao", "falha de comunicação");
+    return {
+      ok: false,
+      falhaComunicacao: true,
+      erro: "Não conseguimos falar com a operadora do cartão. Nada foi cobrado. Tente de novo em instantes.",
+    };
+  }
+
+  if (!resposta.aprovado) {
+    await registrarTentativa(db, pedido, "cartao", "recusado");
+    return { ok: false, erro: `${resposta.motivo} Tente outro cartão ou outra forma de pagamento.` };
+  }
+
+  // RNF04: só o token, a bandeira e os 4 últimos números. Nunca o número completo nem o CVV.
+  const pago = await confirmarPagamento(db, pedido, {
+    metodo: "cartao",
+    bandeira,
+    final: somenteDigitos(dados.numero).slice(-4),
+    token: resposta.token,
+    parcelas: parcelas.vezes,
+    valor_parcela: parcelas.valor,
+    autorizacao: resposta.autorizacao,
+  });
+  return pago ? { ok: true } : ERRO_MUDOU;
+};
+
+// ---------- Carteira digital ----------
+
+export const pagarComCarteira = async (pedidoId, usuarioId, carteira) => {
+  if (!CARTEIRAS.includes(carteira)) return { ok: false, erro: "Escolha uma carteira digital." };
+
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  const resposta = await autorizarCarteira();
+  const pago = await confirmarPagamento(db, pedido, {
+    metodo: "carteira",
+    carteira,
+    autorizacao: resposta.autorizacao,
+  });
+  return pago ? { ok: true } : ERRO_MUDOU;
+};
+
+// ---------- Pix e boleto: geram o código; o pedido fica pendente até o pagamento ----------
+
+export const gerarPix = async (pedidoId, usuarioId) => {
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  const pagamento = {
+    metodo: "pix",
+    codigo: gerarCodigoPix(pedido.total),
+    expira_em: Date.now() + TRINTA_MINUTOS,
+  };
+  const salvo = await atualizarSePendente(db, pedido.id, (atual) => ({ ...atual, pagamento }));
+  return salvo ? { ok: true } : ERRO_MUDOU;
+};
+
+export const gerarBoleto = async (pedidoId, usuarioId) => {
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  const pagamento = {
+    metodo: "boleto",
+    linha_digitavel: gerarLinhaBoleto(),
+    vencimento: Date.now() + TRES_DIAS,
+  };
+  const salvo = await atualizarSePendente(db, pedido.id, (atual) => ({ ...atual, pagamento }));
+  return salvo ? { ok: true } : ERRO_MUDOU;
+};
+
+// SIMULAÇÃO: faz de conta que o banco avisou que o Pix ou o boleto foi pago
+export const simularPagamentoRecebido = async (pedidoId, usuarioId) => {
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  const { metodo } = pedido.pagamento ?? {};
+  if (metodo !== "pix" && metodo !== "boleto") {
+    return { ok: false, erro: "Gere o Pix ou o boleto antes." };
+  }
+  if (metodo === "pix" && Date.now() > pedido.pagamento.expira_em) {
+    return { ok: false, erro: "Este código Pix expirou. Gere um novo." };
+  }
+
+  const pago = await confirmarPagamento(db, pedido, pedido.pagamento);
+  return pago ? { ok: true } : ERRO_MUDOU;
+};
+
+// ---------- Cancelar (só enquanto não foi pago) ----------
+
+// Devolve as peças ao estoque e muda a situação para "Cancelado".
+// Tudo numa transação: ou faz as duas coisas, ou nenhuma.
+export const cancelarPedido = async (pedidoId, usuarioId) => {
+  const db = await conectarDB();
+  const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
+  if (erro) return { ok: false, erro };
+
+  const transacao = db.transaction(["pecas", "pedidos"], "readwrite");
+  const tabelaPedidos = transacao.objectStore("pedidos");
+
+  // Confere de novo DENTRO da transação: se foi pago neste meio-tempo, não cancela
+  const atual = await tabelaPedidos.get(pedido.id);
+  if (atual.status !== STATUS.pendente) {
+    transacao.abort();
+    await transacao.done.catch(() => {});
+    return { ok: false, erro: `Este pedido não pode mais ser cancelado (situação: ${atual.status}).` };
+  }
+
+  const tabelaPecas = transacao.objectStore("pecas");
+  for (const item of atual.itens) {
+    const peca = await tabelaPecas.get(item.peca_id);
+    // Se a peça foi excluída do catálogo depois do pedido, não há estoque para devolver
+    if (peca) await tabelaPecas.put({ ...peca, estoque: peca.estoque + item.quantidade });
+  }
+  await tabelaPedidos.put({
+    ...atual,
+    status: STATUS.cancelado,
+    cancelado_em: new Date().toISOString(),
+  });
+  await transacao.done;
+
+  const usuario = await db.get("usuarios", pedido.usuario_id);
+  await enviarEmail({
+    para: usuario.email,
+    assunto: `Pedido ${pedido.numero} cancelado`,
+    texto: `Olá, ${usuario.nome}! Seu pedido foi cancelado a seu pedido. Nada foi cobrado.`,
+    link: `/pedidos/${pedido.id}`,
+    textoLink: "Ver o pedido",
+  });
+  return { ok: true };
+};
