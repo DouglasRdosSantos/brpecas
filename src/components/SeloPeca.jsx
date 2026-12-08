@@ -1,14 +1,20 @@
+import { estaAtiva } from "../utils/regrasCarrinho";
+
 // Selos (etiquetas) que avisam o cliente sobre regras da peça.
 const SeloPeca = ({ peca }) => {
   const semEstoque = peca.estoque === 0;
+  const inativa = !estaAtiva(peca);
 
   // Se a peça não tem nenhum selo, não desenha nada (evita uma <div> vazia)
-  if (!peca.item_seguranca && !semEstoque && !peca.lado) {
+  if (!peca.item_seguranca && !semEstoque && !peca.lado && !inativa) {
     return null;
   }
 
   return (
     <div className="selos">
+      {/* RF12: peça inativada pelo administrador */}
+      {inativa && <span className="selo selo--inativa">Fora de linha</span>}
+
       {/* RN-03: item de segurança só é vendido em pares */}
       {peca.item_seguranca && <span className="selo selo--par">Vende em par</span>}
 

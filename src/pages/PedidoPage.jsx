@@ -10,34 +10,17 @@ import { useSessao } from "../context/useSessao";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { textoPrazo } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
-
-const formatarDataHora = (data) =>
-  new Date(data).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" });
-
-// Texto do pagamento já aprovado, ex.: "Cartão Visa final 1111, 3x de R$ 50,00"
-const descreverPagamento = (pagamento) => {
-  switch (pagamento.metodo) {
-    case "cartao": {
-      const parcelas =
-        pagamento.parcelas > 1
-          ? `${pagamento.parcelas}x de ${formatarPreco(pagamento.valor_parcela)}`
-          : "à vista";
-      return `Cartão ${pagamento.bandeira} final ${pagamento.final}, ${parcelas}`;
-    }
-    case "pix":
-      return "Pix";
-    case "boleto":
-      return "Boleto";
-    case "carteira":
-      return `Carteira digital (${pagamento.carteira})`;
-    default:
-      return pagamento.metodo;
-  }
-};
+import { descreverPagamento, formatarDataHora, tipoDoStatus } from "../utils/formatarPedido";
 
 // Mensagem do topo, conforme a situação do pedido
 const mensagemTopo = (pedido) => {
   if (pedido.status === STATUS.pago) return { texto: "Pagamento aprovado!", tipo: "sucesso" };
+  // Situações que o administrador muda (RF13)
+  if (pedido.status === STATUS.separacao) {
+    return { texto: "Estamos separando as suas peças.", tipo: "sucesso" };
+  }
+  if (pedido.status === STATUS.enviado) return { texto: "Seu pedido está a caminho!", tipo: "sucesso" };
+  if (pedido.status === STATUS.entregue) return { texto: "Pedido entregue.", tipo: "sucesso" };
   if (pedido.status === STATUS.cancelado) return { texto: "Pedido cancelado.", tipo: "cancelado" };
   if (pedido.pagamento?.metodo === "boleto") return { texto: "Aguardando o pagamento do boleto.", tipo: "pendente" };
   return { texto: "Pedido registrado! Falta só o pagamento.", tipo: "pendente" };
@@ -110,7 +93,10 @@ const PedidoPage = () => {
         <h1>Pedido {pedido.numero}</h1>
         <p>Feito em {formatarDataHora(pedido.criado_em)}</p>
         <p>
-          Situação: <span className={`selo selo--status selo--${topo.tipo}`}>{pedido.status}</span>
+          Situação:{" "}
+          <span className={`selo selo--status selo--${tipoDoStatus(pedido.status)}`}>
+            {pedido.status}
+          </span>
         </p>
         {pendente && (
           <p className="campo__dica">
@@ -132,7 +118,18 @@ const PedidoPage = () => {
         </section>
       )}
 
-      {pedido.status === STATUS.pago && (
+      {/* RF13: depois de enviado, o cliente vê o código de rastreio */}
+      {pedido.rastreio && (
+        <section className="checkout__secao" aria-labelledby="titulo-rastreio">
+          <h2 id="titulo-rastreio">Rastreio</h2>
+          <p>
+            Código de rastreio: <strong className="pedido__rastreio">{pedido.rastreio}</strong>
+          </p>
+        </section>
+      )}
+
+      {/* pago_em existe: o pagamento foi aprovado (mesmo que o pedido já tenha andado) */}
+      {pedido.pagamento?.pago_em && (
         <section className="checkout__secao" aria-labelledby="titulo-pagamento">
           <h2 id="titulo-pagamento">Pagamento</h2>
           <dl className="pedido__dados">
@@ -147,14 +144,25 @@ const PedidoPage = () => {
               </>
             )}
           </dl>
-          <p>Agora vamos separar as suas peças. O prazo de entrega começa a contar a partir de hoje.</p>
+          {pedido.status === STATUS.pago && (
+            <p>
+              Agora vamos separar as suas peças. O prazo de entrega começa a contar a partir de hoje.
+            </p>
+          )}
         </section>
       )}
 
       {pedido.status === STATUS.cancelado && (
         <p className="resumo__alerta">
-          Este pedido foi cancelado em {formatarDataHora(pedido.cancelado_em)}. Nada foi cobrado e as
-          peças voltaram para o estoque.
+          Este pedido foi cancelado
+          {pedido.cancelado_por === "loja" ? " pela loja" : ""} em{" "}
+          {formatarDataHora(pedido.cancelado_em)}.
+          {pedido.motivo_cancelamento && ` Motivo: ${pedido.motivo_cancelamento}`}{" "}
+          {/* estorno: o pedido já estava pago quando a loja cancelou */}
+          {pedido.estorno
+            ? `O valor de ${formatarPreco(pedido.total)} será devolvido pela mesma forma de pagamento.`
+            : "Nada foi cobrado."}{" "}
+          As peças voltaram para o estoque.
         </p>
       )}
 
@@ -194,12 +202,26 @@ const PedidoPage = () => {
             {pedido.frete.nome}: chega em até {textoPrazo(pedido.frete.prazo_dias)} após o pagamento.
           </p>
           {/* RN-04 */}
-          {pedido.chassi ? (
+          {pedido.chassi && !pedido.conferencia_chassi && (
             <p>
               Chassi informado: <strong>{pedido.chassi}</strong>. Nossa equipe vai conferir a
               compatibilidade antes do envio.
             </p>
-          ) : (
+          )}
+          {/* RN-04: resultado da conferência feita pelo administrador (RF13) */}
+          {pedido.conferencia_chassi?.confirmada === true && (
+            <p>
+              Chassi <strong>{pedido.chassi}</strong> conferido: compatibilidade confirmada. Se precisar
+              devolver por incompatibilidade, o frete de devolução é por nossa conta.
+            </p>
+          )}
+          {pedido.conferencia_chassi?.confirmada === false && (
+            <p className="resumo__alerta">
+              Chassi <strong>{pedido.chassi}</strong> conferido: a compatibilidade NÃO foi confirmada.{" "}
+              {pedido.conferencia_chassi.observacao} Fale com o nosso atendimento.
+            </p>
+          )}
+          {!pedido.chassi && (
             <p className="resumo__alerta">
               Chassi não informado: o frete de devolução por erro de aplicação fica com o comprador.
             </p>

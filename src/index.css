@@ -581,6 +581,12 @@ fieldset {
   text-transform: capitalize;
 }
 
+/* RF12: peça inativa (cinza: "fora do jogo") */
+.selo--inativa {
+  background: #e5e7eb;
+  color: #374151;
+}
+
 /* ---------- 11. Página de detalhe ---------- */
 .detalhe {
   display: grid;
@@ -1189,6 +1195,65 @@ fieldset {
   color: var(--cinza-texto);
 }
 
+/* Gerenciar peças (RF12) */
+.gerenciar__barra {
+  display: flex;
+  flex-wrap: wrap; /* no celular, os campos descem um embaixo do outro */
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gerenciar__busca {
+  flex: 1 1 16rem;
+}
+
+.gerenciar__aviso {
+  min-height: 1.5rem; /* reserva o espaço: a tabela não "pula" quando o aviso aparece */
+  margin: 0 0 0.5rem;
+  color: #146c2e;
+  font-weight: 600;
+}
+
+.gerenciar__tabela td {
+  vertical-align: middle;
+}
+
+.gerenciar__marca {
+  display: block;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.gerenciar__estoque {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.gerenciar__estoque input {
+  width: 5.5rem;
+}
+
+.gerenciar__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* Linha de peça inativa: texto mais apagado */
+.gerenciar__linha--inativa td {
+  color: var(--cinza-texto);
+}
+
+/* Aviso na página de uma peça inativa */
+.detalhe__inativa {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #6b7280;
+  border-radius: var(--raio);
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
 /* Página de texto (termos) */
 .texto-longo {
   max-width: 48rem;
@@ -1423,6 +1488,45 @@ fieldset {
 .selo--cancelado {
   background: #fdecea;
   color: #8a1c12;
+}
+
+/* RF13: pedido em andamento (Pago, Em separação, Enviado) */
+.selo--andamento {
+  background: var(--azul-claro);
+  color: var(--azul-marinho);
+}
+
+/* Códigos (rastreio e chassi): letra de largura fixa, fácil de conferir caractere por caractere */
+.pedido__rastreio {
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: 0.05em;
+}
+
+/* Página do pedido no painel do administrador (RF13) */
+.admin-pedido__form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
+
+.admin-pedido__form + .admin-pedido__form {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.admin-pedido__form fieldset {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.admin-pedido__historico {
+  padding-left: 1.25rem;
+}
+
+.admin-pedido__historico li {
+  margin-bottom: 0.35rem;
 }
 
 /* ---------- 15e. Pagamento (RF08) ---------- */

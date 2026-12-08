@@ -8,7 +8,7 @@ import MensagemErro from "../components/MensagemErro";
 import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { buscarPeca } from "../database/db";
 import { formatarPreco } from "../utils/formatarPreco";
-import { podeComprar } from "../utils/regrasCarrinho";
+import { estaAtiva, podeComprar } from "../utils/regrasCarrinho";
 import { useCarrinho } from "../context/useCarrinho";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
 import { useSessao } from "../context/useSessao";
@@ -94,7 +94,13 @@ const PecaPage = () => {
 
         <p>{peca.descricao}</p>
 
-        {pecaOposta && (
+        {/* RF12: quem chega por um link antigo vê a peça, mas sabe que não dá para comprar */}
+        {!estaAtiva(peca) && (
+          <p className="detalhe__inativa">Esta peça saiu de linha e não está mais à venda.</p>
+        )}
+
+        {/* Só indicamos o outro lado se ele ainda está à venda (o admin vê sempre) */}
+        {pecaOposta && (estaAtiva(pecaOposta) || ehAdmin) && (
           <p>
             <Link to={`/pecas/${pecaOposta.id}`}>Ver também: {pecaOposta.nome}</Link>
           </p>

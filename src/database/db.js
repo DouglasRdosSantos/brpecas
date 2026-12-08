@@ -60,9 +60,10 @@ const converterId = (id) => {
 };
 
 // CREATE — Cadastrar uma peça. Devolve o id que o banco gerou.
+// Toda peça nova começa ativa (à venda).
 export const salvarPeca = async (peca) => {
   const db = await conectarDB();
-  return await db.add(TABELA, peca);
+  return await db.add(TABELA, { ...peca, ativo: true });
 };
 
 // READ — Consultar uma peça pelo ID (devolve undefined se não existir)
@@ -97,8 +98,15 @@ export const atualizarPeca = async (id, dados) => {
   });
 };
 
-// DELETE — Excluir uma peça
-export const excluirPeca = async (id) => {
-  const db = await conectarDB();
-  return await db.delete(TABELA, converterId(id));
+// RF12: em vez de EXCLUIR, a peça é INATIVADA.
+// Os pedidos guardam o id da peça (para devolver ao estoque quando um pedido é
+// cancelado, por exemplo). Se a peça fosse apagada, esse vínculo se perderia.
+// Inativa, ela some da loja, mas continua no banco e pode voltar a ser vendida.
+export const mudarSituacaoPeca = async (id, ativo) => {
+  return await atualizarPeca(id, { ativo });
+};
+
+// RF12: atualizar só a quantidade em estoque (usado na lista do painel)
+export const atualizarEstoque = async (id, estoque) => {
+  return await atualizarPeca(id, { estoque });
 };

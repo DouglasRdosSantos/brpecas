@@ -16,6 +16,9 @@ import RedefinirSenha from "./pages/RedefinirSenha";
 import LinkDoEmail from "./pages/LinkDoEmail";
 import AdminEntrar from "./pages/AdminEntrar";
 import Painel from "./pages/Painel";
+import GerenciarPecas from "./pages/GerenciarPecas";
+import GerenciarPedidos from "./pages/GerenciarPedidos";
+import AdminPedido from "./pages/AdminPedido";
 import Emails from "./pages/Emails";
 import Termos from "./pages/Termos";
 import Checkout from "./pages/Checkout";
@@ -61,6 +64,9 @@ const App = () => {
           <Route path="/admin/entrar" element={<AdminEntrar />} />
           <Route path="/desbloquear/:token" element={<LinkDoEmail acao="desbloquear" />} />
           <Route path="/admin" element={<RotaAdmin><Painel /></RotaAdmin>} />
+          <Route path="/admin/pecas" element={<RotaAdmin><GerenciarPecas /></RotaAdmin>} />
+          <Route path="/admin/pedidos" element={<RotaAdmin><GerenciarPedidos /></RotaAdmin>} />
+          <Route path="/admin/pedidos/:id" element={<RotaAdmin><AdminPedido /></RotaAdmin>} />
           <Route path="/pecas/nova" element={<RotaAdmin><CreatePeca /></RotaAdmin>} />
           <Route path="/pecas/:id/editar" element={<RotaAdmin><EditPeca /></RotaAdmin>} />
 

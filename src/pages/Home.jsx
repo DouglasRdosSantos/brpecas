@@ -9,7 +9,8 @@ import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
 import { categorias } from "../data/pecasExemplo";
-import { listarPecas, excluirPeca } from "../database/db";
+import { listarPecas } from "../database/db";
+import { estaAtiva } from "../utils/regrasCarrinho";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";
 import { useSessao } from "../context/useSessao";
 import {
@@ -49,7 +50,8 @@ const Home = () => {
     const carregar = async () => {
       try {
         const dados = await listarPecas();
-        setPecas(dados);
+        // A loja mostra só peças ativas. As inativas (RF12) aparecem no painel do admin.
+        setPecas(dados.filter(estaAtiva));
       } catch (erro) {
         console.error(erro);
         setErro("Não foi possível carregar as peças.");
@@ -126,21 +128,6 @@ const Home = () => {
     adicionarPeca(peca, pecaOposta);
   };
 
-  const removerPeca = async (id) => {
-    const peca = pecas.find((item) => item.id === id);
-    if (!confirm(`Deseja excluir a peça "${peca.nome}"?`)) return;
-
-    try {
-      await excluirPeca(id);
-      // Tira a peça da tela sem precisar buscar a lista inteira de novo
-      setPecas(pecas.filter((item) => item.id !== id));
-      setErro("");
-    } catch (erro) {
-      console.error(erro);
-      setErro("Não foi possível excluir a peça.");
-    }
-  };
-
   return (
     <>
       <CabecalhoPagina
@@ -190,8 +177,8 @@ const Home = () => {
           <GradePecas
             pecas={pecasDaPagina}
             onAdicionar={adicionarDoCatalogo}
-            // Editar e Excluir só aparecem para o administrador
-            onExcluir={ehAdmin ? removerPeca : undefined}
+            // O botão Editar só aparece para o administrador
+            editavel={ehAdmin}
           />
 
           <Paginacao
