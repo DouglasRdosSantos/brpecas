@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NaoEncontrada from "../components/NaoEncontrada";
@@ -20,6 +20,7 @@ import { formatarEndereco } from "../utils/formatarEndereco";
 import { formatarPreco } from "../utils/formatarPreco";
 import { descreverPagamento, formatarDataHora, tipoDoStatus } from "../utils/formatarPedido";
 import { textoPrazo } from "../utils/frete";
+import AnaliseSolicitacao from "../components/AnaliseSolicitacao";
 
 // RF13: um pedido visto pelo administrador, com as ações da loja:
 // avançar a situação, informar/corrigir o rastreio, conferir o chassi (RN-04) e cancelar.
@@ -56,6 +57,14 @@ const AdminPedido = () => {
       ignorar = true;
     };
   }, [id, usuario.id]);
+
+  // RF15: o link da lista de devoluções termina em "#devolucoes". Como o pedido
+  // chega depois (busca no banco), o navegador não acha a seção sozinho: rolamos até ela.
+  const { hash } = useLocation();
+  const carregou = Boolean(pedido);
+  useEffect(() => {
+    if (carregou && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [carregou, hash]);
 
   // Busca de novo depois de cada ação
   const recarregar = async () => {
@@ -381,6 +390,23 @@ const AdminPedido = () => {
           </dl>
         </section>
       </div>
+
+      {/* ---------- RF15: devolução e garantia ---------- */}
+      {pedido.solicitacoes?.length > 0 && (
+        // id="devolucoes": a lista de devoluções abre a página direto nesta parte
+        <section className="checkout__secao" id="devolucoes" aria-labelledby="titulo-devolucoes">
+          <h2 id="titulo-devolucoes">Devolução e garantia</h2>
+          {pedido.solicitacoes.map((solicitacao) => (
+            <AnaliseSolicitacao
+              key={solicitacao.id}
+              pedido={pedido}
+              solicitacao={solicitacao}
+              adminId={usuario.id}
+              onAtualizado={recarregar}
+            />
+          ))}
+        </section>
+      )}
 
       {/* ---------- Histórico ---------- */}
       {pedido.historico?.length > 0 && (

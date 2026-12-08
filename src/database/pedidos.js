@@ -10,6 +10,7 @@ import { calcularFrete } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
 import { limparChassi, validarChassi, validarCNPJ, validarCPF } from "../utils/validacoes";
 import { calcularDesconto, limparCodigo, motivoRecusa } from "../utils/cupons";
+import { completarGarantias } from "./devolucoes";
 
 export const STATUS_INICIAL = "Pendente de pagamento";
 
@@ -89,6 +90,7 @@ export const criarPedido = async ({
       codigo: peca.codigo,
       nome: peca.nome,
       preco: peca.preco, // o preço fica "congelado" no pedido
+      garantia_meses: peca.garantia_meses, // RF15: a garantia que valia na compra
       quantidade: item.quantidade,
       subtotal: arredondar(peca.preco * item.quantidade),
     });
@@ -163,5 +165,7 @@ export const buscarPedido = async (id, usuarioId) => {
 
   const db = await conectarDB();
   const pedido = await db.get("pedidos", numero);
-  return pedido?.usuario_id === usuarioId ? pedido : undefined;
+  if (pedido?.usuario_id !== usuarioId) return undefined;
+  // RF15: a página mostra os prazos de garantia de cada item
+  return await completarGarantias(db, pedido);
 };

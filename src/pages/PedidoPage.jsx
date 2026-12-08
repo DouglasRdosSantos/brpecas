@@ -4,6 +4,7 @@ import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NaoEncontrada from "../components/NaoEncontrada";
 import PagamentoPedido from "../components/PagamentoPedido";
+import DevolucaoPedido from "../components/DevolucaoPedido";
 import { buscarPedido } from "../database/pedidos";
 import { STATUS, cancelarPedido } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";
@@ -164,6 +165,11 @@ const PedidoPage = () => {
             : "Nada foi cobrado."}{" "}
           As peças voltaram para o estoque.
         </p>
+      )}
+
+      {/* RF15: depois de entregue, o cliente pode pedir devolução ou garantia */}
+      {pedido.status === STATUS.entregue && (
+        <DevolucaoPedido pedido={pedido} usuarioId={usuario.id} onAtualizado={recarregar} />
       )}
 
       <section aria-labelledby="titulo-itens">

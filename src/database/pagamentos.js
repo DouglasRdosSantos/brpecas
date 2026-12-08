@@ -1,25 +1,29 @@
 // database/pagamentos.js
-// Pagamento do pedido (RF08): cartão, Pix, boleto e carteira digital.
+// Pagamento do pedido (RF08): cartão (novo ou salvo, RF10), Pix, boleto e carteira digital.
 //
 // Como nos outros arquivos de database: num sistema real isto roda no servidor,
 // e a confirmação do Pix e do boleto chega do gateway sozinha (por "webhook").
 import { conectarDB } from "./db";
 import { enviarEmail } from "./emails";
 import { devolverUsoCupom } from "./cupons";
+import { buscarCartaoSalvo, guardarCartaoDoPagamento } from "./cartoes";
 import { STATUS_INICIAL } from "./pedidos";
 import { formatarPreco } from "../utils/formatarPreco";
 import { somenteDigitos } from "../utils/validacoes";
 import {
   detectarBandeira,
   opcoesParcelas,
+  validarApelido,
   validarCVV,
-  validarNumeroCartao,
+  validarDadosCartao,
   validarValidade,
 } from "../utils/cartao";
 import {
   CARTEIRAS,
+  apagarToken,
   autorizarCartao,
   autorizarCarteira,
+  autorizarToken,
   gerarCodigoPix,
   gerarLinhaBoleto,
 } from "../utils/gatewaySimulado";
@@ -119,29 +123,39 @@ const registrarTentativa = async (db, pedido, metodo, resultado) => {
 
 // ---------- Cartão de crédito ----------
 
-// dados: { numero, nome, validade, cvv, parcelas }
+// dados de um cartão digitado agora: { numero, nome, validade, cvv, parcelas, salvar, apelido }
+// dados de um cartão salvo (RF10):   { cartaoId, cvv, parcelas }
 export const pagarComCartao = async (pedidoId, usuarioId, dados) => {
   const db = await conectarDB();
   const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
   if (erro) return { ok: false, erro };
 
   // Confere de novo aqui (a tela já conferiu, mas não confiamos só na tela)
-  const bandeira = detectarBandeira(dados.numero);
   const parcelas = opcoesParcelas(pedido.total).find((opcao) => opcao.vezes === Number(dados.parcelas));
-  if (
-    !validarNumeroCartao(dados.numero) ||
-    !bandeira ||
-    !validarValidade(dados.validade) ||
-    !validarCVV(dados.cvv, bandeira) ||
-    String(dados.nome).trim() === "" ||
-    !parcelas
-  ) {
-    return { ok: false, erro: "Confira os dados do cartão." };
+  const ERRO_DADOS = { ok: false, erro: "Confira os dados do cartão." };
+  if (!parcelas) return ERRO_DADOS;
+
+  // Qual é o cartão: um salvo na conta ou um digitado agora?
+  let cartao; // { bandeira, final, token (só o salvo tem) }
+  if (dados.cartaoId) {
+    cartao = await buscarCartaoSalvo(db, usuarioId, dados.cartaoId);
+    if (!cartao) return { ok: false, erro: "Cartão salvo não encontrado. Escolha outro cartão." };
+    if (!validarValidade(cartao.validade)) {
+      return { ok: false, erro: "Este cartão está vencido. Atualize a validade em Meus cartões ou use outro." };
+    }
+    if (!validarCVV(dados.cvv, cartao.bandeira)) return ERRO_DADOS;
+  } else {
+    if (Object.keys(validarDadosCartao(dados)).length > 0) return ERRO_DADOS;
+    if (dados.salvar && validarApelido(dados.apelido)) return { ok: false, erro: validarApelido(dados.apelido) };
+    cartao = { bandeira: detectarBandeira(dados.numero), final: somenteDigitos(dados.numero).slice(-4) };
   }
 
   let resposta;
   try {
-    resposta = await autorizarCartao({ numero: dados.numero, valor: pedido.total });
+    // Cartão salvo: o gateway recebe só o token. O CVV é conferido e esquecido (RNF04).
+    resposta = dados.cartaoId
+      ? await autorizarToken({ token: cartao.token, valor: pedido.total })
+      : await autorizarCartao({ numero: dados.numero, valor: pedido.total, guardar: Boolean(dados.salvar) });
   } catch (falha) {
     // RNF08: a comunicação falhou. O pedido continua "Pendente de pagamento"
     // e a tela mantém os dados preenchidos para tentar de novo.
@@ -162,14 +176,27 @@ export const pagarComCartao = async (pedidoId, usuarioId, dados) => {
   // RNF04: só o token, a bandeira e os 4 últimos números. Nunca o número completo nem o CVV.
   const pago = await confirmarPagamento(db, pedido, {
     metodo: "cartao",
-    bandeira,
-    final: somenteDigitos(dados.numero).slice(-4),
+    bandeira: cartao.bandeira,
+    final: cartao.final,
     token: resposta.token,
+    cartao_salvo: Boolean(dados.cartaoId),
     parcelas: parcelas.vezes,
     valor_parcela: parcelas.valor,
     autorizacao: resposta.autorizacao,
   });
-  return pago ? { ok: true } : ERRO_MUDOU;
+  const vaiSalvar = dados.salvar && !dados.cartaoId;
+  if (!pago) {
+    if (vaiSalvar) apagarToken(resposta.token); // o pagamento não valeu: não fica nada no cofre
+    return ERRO_MUDOU;
+  }
+
+  // RF10: salva o cartão só DEPOIS do pagamento aprovado.
+  // Se não der (cartão repetido ou limite), o pagamento continua valendo.
+  if (vaiSalvar) {
+    const salvo = await guardarCartaoDoPagamento(db, usuarioId, { ...dados, token: resposta.token });
+    if (!salvo.ok) console.warn("Cartão não salvo:", salvo.erro);
+  }
+  return { ok: true };
 };
 
 // ---------- Carteira digital ----------
