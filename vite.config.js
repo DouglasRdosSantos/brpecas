@@ -10,29 +10,52 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // PWA: a loja pode ser instalada como app e abre mesmo sem internet.
+    // O service worker (sw.js, gerado no build) guarda os arquivos da loja no navegador.
+    // Os dados (peças, pedidos, carrinho) já ficam no IndexedDB, então funcionam offline.
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      registerType: 'autoUpdate', // versão nova da loja é instalada sozinha
+      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'BR Peças',
+        name: 'BR Peças | Auto peças',
         short_name: 'BR Peças',
-        description: 'Sistema de gerenciamento e catálogo BR Peças',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        description: 'Loja de auto peças com compatibilidade confirmada pelo chassi.',
+        lang: 'pt-BR',
+        theme_color: '#0b2545', // o azul-marinho da loja (barra do celular)
+        background_color: '#ffffff', // cor da tela de abertura do app
         display: 'standalone',
+        start_url: '/',
         icons: [
+          // Gerados a partir do public/icone.svg (veja o README)
+          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          // "maskable": o Android pode recortar em círculo sem cortar a engrenagem
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // O que vai para o cache já na instalação. Sem o svg e o png, os banners
+        // do carrossel e os ícones ficariam quebrados sem internet.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // Qualquer endereço da loja (ex.: /pecas/5) abre o index.html do cache,
+        // e o React Router mostra a página certa
+        navigateFallback: 'index.html',
+        runtimeCaching: [
           {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png'
+            // Fotos das peças: vêm de outro site (placehold.co). Cada foto vista com
+            // internet fica guardada e aparece depois, mesmo offline.
+            // "CacheFirst": usa a cópia guardada primeiro (a foto não muda).
+            urlPattern: ({ url }) => url.origin === 'https://placehold.co',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'fotos-das-pecas',
+              expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 }, // 30 dias
+              cacheableResponse: { statuses: [0, 200] },
+            },
           },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png'
-          }
-        ]
-      }
-    })
+        ],
+      },
+    }),
   ],
 })

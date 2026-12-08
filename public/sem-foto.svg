@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Mostrada quando a foto da peça não carrega (por exemplo, sem internet) -->
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <g fill="none" stroke="#4a5563" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="220" y="130" width="160" height="120" rx="14"/>
+    <circle cx="300" cy="190" r="32"/>
+    <path d="M250 130l16-22h68l16 22"/>
+  </g>
+  <text x="300" y="305" fill="#1b2430" font-family="Arial, sans-serif" font-size="30" text-anchor="middle">Foto indisponível</text>
+</svg>
