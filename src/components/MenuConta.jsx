@@ -9,6 +9,7 @@ import Avatar from "./Avatar";
 const ATALHOS_CLIENTE = [
   { para: "/pedidos", texto: "Meus pedidos" },
   { para: "/carrinho", texto: "Carrinho" },
+  { para: "/conta/cartoes", texto: "Meus cartões" },
   { para: "/conta", texto: "Minha conta e foto" },
 ];
 
@@ -17,6 +18,7 @@ const ATALHOS_ADMIN = [
   { para: "/admin/pecas", texto: "Gerenciar peças" },
   { para: "/admin/pedidos", texto: "Gerenciar pedidos" },
   { para: "/admin/cupons", texto: "Cupons e vales-presente" },
+  { para: "/admin/devolucoes", texto: "Devoluções e garantia" },
   { para: "/conta", texto: "Minha conta e foto" },
 ];
 

@@ -1855,6 +1855,74 @@ fieldset {
   grid-column: 1 / -1; /* os botões ocupam a linha inteira */
 }
 
+/* Devolução e garantia (RF15) */
+.devolucao__prazos {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.devolucao__prazos li {
+  margin-bottom: 0.25rem;
+}
+
+.devolucao__form {
+  display: grid;
+  gap: 1rem;
+  max-width: 40rem;
+  margin-top: 1rem;
+}
+
+.devolucao__form fieldset {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* Uma solicitação: cartão com borda à esquerda */
+.solicitacao {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--cinza-borda);
+  border-left: 4px solid var(--azul);
+  border-radius: var(--raio);
+  background: var(--branco);
+}
+
+.solicitacao__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.solicitacao__topo h3 {
+  margin: 0;
+  color: var(--azul-marinho);
+  font-size: 1.05rem;
+}
+
+.solicitacao__anexos {
+  padding-left: 1.25rem;
+}
+
+/* Linha do tempo do andamento: uma linha vertical ligando os passos */
+.solicitacao__andamento {
+  margin: 0.75rem 0 0;
+  padding: 0 0 0 1rem;
+  border-left: 3px solid var(--azul-claro);
+  list-style: none;
+}
+
+.solicitacao__andamento li {
+  margin-bottom: 0.6rem;
+}
+
+/* No admin: a análise fica logo abaixo da solicitação */
+.analise + .analise {
+  margin-top: 1.5rem;
+}
+
 /* Meus pedidos (RF11): atalho "Pagar" ao lado da situação */
 .meus-pedidos__pagar {
   display: inline-block;
@@ -1977,6 +2045,75 @@ fieldset {
 
 .cartoes-teste p {
   margin: 0.5rem 0 0;
+}
+
+
+/* ---------- 15f. Cartões salvos (RF10) ---------- */
+.cartoes-salvos {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada cartão: dados à esquerda, botões à direita (um embaixo do outro no celular) */
+.cartao-salvo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--cinza-borda);
+  border-left: 5px solid var(--azul-marinho);
+  border-radius: var(--raio);
+}
+
+.cartao-salvo__dados p {
+  margin: 0;
+}
+
+.cartao-salvo__apelido {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.cartao-salvo__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* O painel de editar/remover ocupa a linha inteira, embaixo dos dados */
+.cartao-salvo__painel {
+  flex-basis: 100%;
+}
+
+.cartao-salvo__painel:empty {
+  display: none;
+}
+
+.cartao-salvo__painel form,
+.cartao-salvo__confirmar {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.cartao-salvo__confirmar p {
+  margin: 0;
+}
+
+.selo--vencido {
+  background: #fdecea;
+  color: #8a1c12;
+}
+
+/* O título recebe o foco pelo código: sem contorno de foco nele */
+#titulo-cartoes:focus {
+  outline: none;
 }
 
 /* ---------- 16. Estados: carregando, erro e não encontrada ---------- */

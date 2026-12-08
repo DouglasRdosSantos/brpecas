@@ -83,3 +83,34 @@ export const opcoesParcelas = (total) => {
     valor: Math.round((total / (i + 1)) * 100) / 100,
   }));
 };
+
+// ---------- Dados de um cartão novo ----------
+// Confere número, nome, validade e CVV. Devolve um objeto com os erros por campo
+// (vazio = tudo certo). Usado na tela (FormCartao, Meus cartões) e no banco.
+export const validarDadosCartao = ({ numero, nome, validade, cvv }) => {
+  const erros = {};
+  const bandeira = detectarBandeira(numero);
+  if (!validarNumeroCartao(numero) || !bandeira) erros.numero = "Número de cartão inválido.";
+  if (String(nome ?? "").trim().length < 3) erros.nome = "Informe o nome como está no cartão.";
+  if (!validarValidade(validade)) erros.validade = "Validade inválida ou vencida (use MM/AA).";
+  if (!validarCVV(cvv, bandeira)) erros.cvv = `O código de segurança tem ${tamanhoCVV(bandeira)} números.`;
+  return erros;
+};
+
+// ---------- Cartões salvos (RF10) ----------
+// O cartão salvo guarda só: id, token do gateway, apelido, bandeira, final (4 números)
+// e validade. NUNCA o número completo nem o CVV (RNF04).
+export const APELIDO_MAXIMO = 30;
+export const MAX_CARTOES = 5; // cartões salvos por conta
+
+// Sem apelido, usamos "Visa final 1111"
+export const apelidoPadrao = (bandeira, final) => `${bandeira} final ${final}`;
+
+export const validarApelido = (apelido) => {
+  const texto = String(apelido ?? "").trim();
+  if (texto.length > APELIDO_MAXIMO) return `O apelido pode ter até ${APELIDO_MAXIMO} letras.`;
+  return "";
+};
+
+// O cartão salvo está vencido? (validade "MM/AA")
+export const cartaoVencido = (cartao, hoje = new Date()) => !validarValidade(cartao.validade, hoje);

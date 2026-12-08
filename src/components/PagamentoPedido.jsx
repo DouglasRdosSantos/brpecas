@@ -8,6 +8,7 @@ import {
   pagarComCarteira,
   simularPagamentoRecebido,
 } from "../database/pagamentos";
+import { listarCartoes } from "../database/cartoes";
 import { CARTEIRAS } from "../utils/gatewaySimulado";
 import { formatarPreco } from "../utils/formatarPreco";
 
@@ -34,6 +35,23 @@ const PagamentoPedido = ({ pedido, usuarioId, onAtualizado, onOcupado }) => {
   // O useRef muda NA HORA (o useState só muda na próxima renderização).
   // Assim, um segundo clique rápido já encontra "true" e não paga duas vezes (RF08, RNF08).
   const ocupado = useRef(false);
+
+  // Cartões salvos na conta (RF10). null = ainda carregando.
+  const [cartoes, setCartoes] = useState(null);
+  useEffect(() => {
+    let ignorar = false; // a tela saiu antes de o banco responder: não mexe mais no estado
+    listarCartoes(usuarioId)
+      .then((lista) => {
+        if (!ignorar) setCartoes(lista);
+      })
+      .catch((falha) => {
+        console.error(falha);
+        if (!ignorar) setCartoes([]); // sem os salvos, ainda dá para pagar com cartão novo
+      });
+    return () => {
+      ignorar = true;
+    };
+  }, [usuarioId]);
 
   const pix = pedido.pagamento?.metodo === "pix" ? pedido.pagamento : null;
   const boleto = pedido.pagamento?.metodo === "boleto" ? pedido.pagamento : null;
@@ -118,9 +136,10 @@ const PagamentoPedido = ({ pedido, usuarioId, onAtualizado, onOcupado }) => {
         )}
       </div>
 
-      {metodo === "cartao" && (
+      {metodo === "cartao" && cartoes && (
         <FormCartao
           total={pedido.total}
+          cartoesSalvos={cartoes}
           processando={processando}
           onPagar={(dados) =>
             executar(
