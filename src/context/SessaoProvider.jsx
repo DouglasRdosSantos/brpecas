@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { SessaoContext } from "./SessaoContext";
 
 // A sessão fica no localStorage: o cliente continua logado ao recarregar a página.
-// Guardamos só { id, nome, email, perfil }: nunca a senha.
+// Guardamos só { id, nome, email, perfil, foto }: nunca a senha.
 //
 // ATENÇÃO: no navegador dá para editar o localStorage e "virar admin".
 // Num sistema real, quem confere o perfil é o servidor, a cada pedido.
@@ -60,6 +60,13 @@ export const SessaoProvider = ({ children }) => {
     setSessao({ usuario: null, motivoSaida: null });
   };
 
+  // Atualiza dados de quem está logado sem sair (ex.: trocou a foto, RF04)
+  const atualizarUsuario = (mudancas) => {
+    const atualizado = { ...usuario, ...mudancas };
+    localStorage.setItem(CHAVE, JSON.stringify(atualizado));
+    setSessao({ usuario: atualizado, motivoSaida: null });
+  };
+
   // RNF03: só para o administrador, encerra a sessão depois de 30 minutos sem atividade.
   useEffect(() => {
     if (usuario?.perfil !== "admin") return;
@@ -95,7 +102,14 @@ export const SessaoProvider = ({ children }) => {
 
   return (
     <SessaoContext.Provider
-      value={{ usuario, ehAdmin: usuario?.perfil === "admin", motivoSaida, entrar, sair }}
+      value={{
+        usuario,
+        ehAdmin: usuario?.perfil === "admin",
+        motivoSaida,
+        entrar,
+        sair,
+        atualizarUsuario,
+      }}
     >
       {children}
     </SessaoContext.Provider>

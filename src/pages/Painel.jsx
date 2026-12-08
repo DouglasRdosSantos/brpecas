@@ -30,6 +30,12 @@ const Painel = () => {
           </Link>
         </li>
         <li>
+          <Link to="/admin/cupons" className="painel__atalho">
+            <strong>Cupons e vales-presente</strong>
+            <span>Criar, editar e desativar códigos de desconto.</span>
+          </Link>
+        </li>
+        <li>
           <Link to="/emails" className="painel__atalho">
             <strong>E-mails enviados</strong>
             <span>Simulação da caixa de e-mails do sistema.</span>

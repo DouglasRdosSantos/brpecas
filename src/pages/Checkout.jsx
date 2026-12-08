@@ -13,6 +13,8 @@ import { calcularFrete, textoPrazo } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { limparChassi, validarChassi } from "../utils/validacoes";
+import { consultarCupom } from "../database/cupons";
+import { CATEGORIAS_CUPOM, calcularDesconto, descreverDesconto } from "../utils/cupons";
 
 // RF07: finalização da compra (só para cliente logado: a rota usa o RotaCliente)
 const Checkout = () => {
@@ -29,6 +31,12 @@ const Checkout = () => {
   const [erroChassi, setErroChassi] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+
+  // RF09: cupom ou vale-presente
+  const [codigoDigitado, setCodigoDigitado] = useState("");
+  const [cupom, setCupom] = useState(null); // cupom aplicado: { codigo, categoria, tipo, valor }
+  const [erroCupom, setErroCupom] = useState("");
+  const [conferindoCupom, setConferindoCupom] = useState(false);
 
   useEffect(() => {
     let ignorar = false;
@@ -85,8 +93,36 @@ const Checkout = () => {
   const endereco = enderecos.find((e) => e.id === enderecoId) ?? null;
   const opcoesFrete = endereco ? calcularFrete(endereco.cep, unidades) : [];
   const frete = opcoesFrete.find((opcao) => opcao.id === modalidade) ?? null;
-  const total = subtotal + (frete?.valor ?? 0);
+  // O desconto é recalculado a cada renderização: se o subtotal mudar, ele acompanha
+  const desconto = cupom ? calcularDesconto(cupom, subtotal) : 0;
+  const total = subtotal - desconto + (frete?.valor ?? 0);
   const chassiValido = validarChassi(chassi);
+
+  // RF09: confere o código no banco (validade, limite de uso, se está ativo)
+  const aplicarCupom = async (evento) => {
+    evento.preventDefault();
+    setErroCupom("");
+    if (codigoDigitado.trim() === "") {
+      setErroCupom("Digite o código do cupom ou do vale-presente.");
+      return;
+    }
+
+    setConferindoCupom(true);
+    try {
+      const resultado = await consultarCupom(codigoDigitado, subtotal);
+      if (resultado.ok) {
+        setCupom(resultado.cupom);
+        setCodigoDigitado("");
+      } else {
+        setErroCupom(resultado.erro); // o motivo da recusa (vencido, esgotado...)
+      }
+    } catch (falha) {
+      console.error(falha);
+      setErroCupom("Não foi possível conferir o código. Tente de novo.");
+    } finally {
+      setConferindoCupom(false);
+    }
+  };
 
   const salvarEndereco = async (dados) => {
     try {
@@ -124,6 +160,7 @@ const Checkout = () => {
         endereco,
         modalidadeFrete: modalidade,
         chassi,
+        codigoCupom: cupom?.codigo ?? "",
       });
       if (resultado.ok) {
         limpar();
@@ -131,6 +168,11 @@ const Checkout = () => {
         return;
       }
       setErro(resultado.erro);
+      // O cupom deixou de valer entre a tela e a confirmação (ex.: alguém usou a última vaga)
+      if (resultado.cupomRecusado) {
+        setCupom(null);
+        setErroCupom(resultado.erro);
+      }
       // O estoque pode ter mudado: atualiza o carrinho com os dados novos do banco
       const atualizadas = await listarPecas();
       setPecas(atualizadas);
@@ -248,6 +290,62 @@ const Checkout = () => {
               erro de aplicação fica com o comprador.
             </p>
           </section>
+
+          {/* ---------- 4. Cupom ou vale-presente (RF09) ---------- */}
+          <section className="checkout__secao" aria-labelledby="titulo-cupom">
+            <h2 id="titulo-cupom">4. Cupom ou vale-presente (opcional)</h2>
+
+            {cupom ? (
+              <div className="cupom-aplicado" role="status">
+                <p>
+                  <strong>{cupom.codigo}</strong> ({CATEGORIAS_CUPOM[cupom.categoria]}):{" "}
+                  {descreverDesconto(cupom)} aplicado. Você economiza{" "}
+                  <strong>{formatarPreco(desconto)}</strong>.
+                </p>
+                <button
+                  type="button"
+                  className="botao botao--secundario"
+                  onClick={() => setCupom(null)}
+                >
+                  Remover cupom
+                </button>
+              </div>
+            ) : (
+              // Um <form> próprio: Enter no campo aplica o cupom (e não confirma o pedido)
+              <form className="cupom-form" onSubmit={aplicarCupom}>
+                <div className="campo">
+                  <label htmlFor="cupom">Código</label>
+                  <input
+                    id="cupom"
+                    value={codigoDigitado}
+                    onChange={(evento) => setCodigoDigitado(evento.target.value.toUpperCase())}
+                    placeholder="Ex.: BEMVINDO10"
+                    autoComplete="off"
+                    spellCheck="false"
+                    aria-invalid={erroCupom ? true : undefined}
+                    aria-describedby={erroCupom ? "cupom-erro cupom-dica" : "cupom-dica"}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="botao botao--primario"
+                  disabled={conferindoCupom}
+                >
+                  {conferindoCupom ? "Conferindo..." : "Aplicar"}
+                </button>
+              </form>
+            )}
+
+            {/* role="alert": o motivo da recusa é lido na hora pelo leitor de tela */}
+            {erroCupom && !cupom && (
+              <p id="cupom-erro" className="campo__erro" role="alert">
+                {erroCupom}
+              </p>
+            )}
+            <p id="cupom-dica" className="campo__dica">
+              O desconto vale sobre as peças; o frete é cobrado normalmente.
+            </p>
+          </section>
         </div>
 
         {/* ---------- Resumo ---------- */}
@@ -266,6 +364,12 @@ const Checkout = () => {
           <dl className="resumo__valores">
             <dt>Subtotal</dt>
             <dd>{formatarPreco(subtotal)}</dd>
+            {cupom && (
+              <>
+                <dt>Desconto ({cupom.codigo})</dt>
+                <dd className="resumo__desconto">− {formatarPreco(desconto)}</dd>
+              </>
+            )}
             <dt>Frete</dt>
             <dd>{frete ? formatarPreco(frete.valor) : "a calcular"}</dd>
             <dt className="resumo__total">Total</dt>

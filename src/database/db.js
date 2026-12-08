@@ -2,12 +2,13 @@
 import { openDB } from "idb";
 import pecasExemplo from "../data/pecasExemplo";
 import adminInicial from "../data/adminInicial";
+import gerarCuponsExemplo from "../data/cuponsExemplo";
 
 const NOME_BANCO = "br-pecas-db";
 // Versão 1: tabela de peças. Versão 2: tabelas de usuários e de e-mails.
-// Versão 3: tabela de pedidos.
+// Versão 3: tabela de pedidos. Versão 4: tabela de cupons e vales-presente (RF09/RF14).
 // Quem já tinha uma versão antiga no navegador ganha as tabelas novas sem perder nada.
-const VERSAO = 3;
+const VERSAO = 4;
 const TABELA = "pecas";
 
 export const conectarDB = async () => {
@@ -47,6 +48,14 @@ export const conectarDB = async () => {
         const pedidos = db.createObjectStore("pedidos", { keyPath: "id", autoIncrement: true });
         // Para achar rápido os pedidos de um cliente (RN-02 e "Meus pedidos")
         pedidos.createIndex("usuario_id", "usuario_id");
+      }
+
+      if (!db.objectStoreNames.contains("cupons")) {
+        const cupons = db.createObjectStore("cupons", { keyPath: "id", autoIncrement: true });
+        // unique: o banco recusa dois cupons com o mesmo código.
+        // O índice também é a forma rápida de achar o cupom pelo código digitado.
+        cupons.createIndex("codigo", "codigo", { unique: true });
+        gerarCuponsExemplo().forEach((cupom) => cupons.add(cupom));
       }
     },
   });

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <rect width="600" height="400" fill="#13315c"/>
+  <circle cx="470" cy="90" r="140" fill="#0b2545"/>
+  <!-- carro -->
+  <path d="M90 250 L130 185 Q140 170 160 170 L370 170 Q392 170 405 185 L455 245 L500 255 Q520 260 520 280 L520 300 L80 300 L80 270 Q80 255 90 250 Z" fill="#e7eef7"/>
+  <path d="M150 240 L178 192 L270 192 L270 240 Z M290 192 L372 192 L415 240 L290 240 Z" fill="#7fa1c9"/>
+  <circle cx="170" cy="300" r="38" fill="#1b2430"/><circle cx="170" cy="300" r="16" fill="#c9d1db"/>
+  <circle cx="430" cy="300" r="38" fill="#1b2430"/><circle cx="430" cy="300" r="16" fill="#c9d1db"/>
+  <!-- etiqueta do chassi -->
+  <rect x="150" y="60" width="300" height="56" rx="10" fill="#ffffff"/>
+  <text x="300" y="98" font-family="Consolas, monospace" font-size="26" font-weight="700" fill="#0b2545" text-anchor="middle" letter-spacing="2">9BWZZZ377VT004251</text>
+  <!-- lupa -->
+  <circle cx="455" cy="130" r="42" fill="none" stroke="#fb923c" stroke-width="12"/>
+  <path d="M485 160 L530 205" stroke="#fb923c" stroke-width="16" stroke-linecap="round"/>
+  <!-- confirmado -->
+  <circle cx="520" cy="330" r="38" fill="#146c2e"/>
+  <path d="M502 330 L515 344 L540 316" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

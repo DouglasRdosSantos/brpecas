@@ -34,6 +34,7 @@ const dadosPublicos = (usuario) => ({
   nome: usuario.nome,
   email: usuario.email,
   perfil: usuario.perfil,
+  foto: usuario.foto ?? null, // RF04: foto do menu (imagem pequena, em texto "data:image/...")
 });
 
 const salvar = async (usuario) => {
@@ -318,6 +319,24 @@ export const adicionarEndereco = async (usuarioId, endereco) => {
   usuario.enderecos = [...(usuario.enderecos ?? []), novo];
   await db.put(TABELA, usuario);
   return novo;
+};
+
+// ---------- Foto do usuário (RF04) ----------
+
+// foto: imagem já reduzida pela tela (texto "data:image/jpeg;base64,...") ou null para remover.
+// A imagem é pequena (160 × 160), então cabe no banco e na sessão sem pesar.
+export const salvarFotoUsuario = async (usuarioId, foto) => {
+  const db = await conectarDB();
+  const usuario = await db.get(TABELA, usuarioId);
+  if (!usuario) return { ok: false, erro: "Conta não encontrada. Entre de novo." };
+
+  // Só aceitamos imagem: impede gravar qualquer texto no lugar da foto
+  if (foto !== null && !String(foto).startsWith("data:image/")) {
+    return { ok: false, erro: "O arquivo escolhido não é uma imagem." };
+  }
+
+  await salvar({ ...usuario, foto });
+  return { ok: true };
 };
 
 // ---------- Carrinho salvo na conta (RF06) ----------

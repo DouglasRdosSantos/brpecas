@@ -233,6 +233,13 @@ const PedidoPage = () => {
           <dl className="resumo__valores">
             <dt>Subtotal</dt>
             <dd>{formatarPreco(pedido.subtotal)}</dd>
+            {/* RF09: desconto do cupom ou vale-presente usado no pedido */}
+            {pedido.desconto > 0 && (
+              <>
+                <dt>Desconto ({pedido.cupom.codigo})</dt>
+                <dd className="resumo__desconto">− {formatarPreco(pedido.desconto)}</dd>
+              </>
+            )}
             <dt>Frete</dt>
             <dd>{formatarPreco(pedido.frete.valor)}</dd>
             <dt className="resumo__total">Total</dt>
@@ -246,6 +253,9 @@ const PedidoPage = () => {
       <div className="caixa-centro__botoes">
         <Link to="/" className="botao botao--primario">
           Continuar comprando
+        </Link>
+        <Link to="/pedidos" className="botao botao--secundario">
+          Meus pedidos
         </Link>
         {pendente && (
           <button

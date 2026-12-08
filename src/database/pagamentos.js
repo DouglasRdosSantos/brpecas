@@ -5,6 +5,7 @@
 // e a confirmação do Pix e do boleto chega do gateway sozinha (por "webhook").
 import { conectarDB } from "./db";
 import { enviarEmail } from "./emails";
+import { devolverUsoCupom } from "./cupons";
 import { STATUS_INICIAL } from "./pedidos";
 import { formatarPreco } from "../utils/formatarPreco";
 import { somenteDigitos } from "../utils/validacoes";
@@ -246,7 +247,7 @@ export const cancelarPedido = async (pedidoId, usuarioId) => {
   const { pedido, erro } = await buscarPedidoPendente(db, pedidoId, usuarioId);
   if (erro) return { ok: false, erro };
 
-  const transacao = db.transaction(["pecas", "pedidos"], "readwrite");
+  const transacao = db.transaction(["pecas", "pedidos", "cupons"], "readwrite");
   const tabelaPedidos = transacao.objectStore("pedidos");
 
   // Confere de novo DENTRO da transação: se foi pago neste meio-tempo, não cancela
@@ -258,6 +259,8 @@ export const cancelarPedido = async (pedidoId, usuarioId) => {
   }
 
   await devolverEstoque(transacao.objectStore("pecas"), atual.itens);
+  // RF09: o uso do cupom volta (um vale-presente de uso único pode ser usado de novo)
+  await devolverUsoCupom(transacao.objectStore("cupons"), atual);
   await tabelaPedidos.put({
     ...atual,
     status: STATUS.cancelado,

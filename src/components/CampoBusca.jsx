@@ -1,40 +1,139 @@
 import { useState } from "react";
 
-// Campo de busca. Ele só guarda o texto digitado; QUEM decide o que fazer
-// com a busca é a página, que recebe o texto pela função onBuscar.
+// A partir de quantas letras as sugestões aparecem (RF04: "a partir do 3º caractere")
+const MINIMO_LETRAS = 3;
+
+// Campo de busca com autocompletar (RF04).
+// Ele só guarda o texto digitado; QUEM decide o que fazer é a página:
+// - onBuscar(texto): buscar (Enter ou botão Buscar);
+// - sugerir(texto): devolve a lista de peças sugeridas (opcional);
+// - onEscolher(peca): o que fazer quando o usuário escolhe uma sugestão.
 // valorInicial: o texto que já estava buscado (vem do endereço da página).
-const CampoBusca = ({ valorInicial = "", onBuscar }) => {
+//
+// Acessibilidade: segue o padrão "combobox" da W3C. O foco fica SEMPRE no campo;
+// as setas só mudam qual sugestão está marcada (aria-activedescendant),
+// e o leitor de tela lê a sugestão marcada.
+const CampoBusca = ({ valorInicial = "", onBuscar, sugerir, onEscolher }) => {
   const [texto, setTexto] = useState(valorInicial);
+  const [aberto, setAberto] = useState(false);
+  const [marcada, setMarcada] = useState(-1); // índice da sugestão marcada (-1 = nenhuma)
+
+  // As sugestões são calculadas a cada renderização a partir do texto:
+  // não precisam de um useState só para elas
+  const termo = texto.trim();
+  const sugestoes = sugerir && termo.length >= MINIMO_LETRAS ? sugerir(termo) : [];
+  const mostrar = aberto && sugestoes.length > 0;
+
+  const fechar = () => {
+    setAberto(false);
+    setMarcada(-1);
+  };
+
+  const escolher = (peca) => {
+    fechar();
+    onEscolher(peca);
+  };
 
   const enviar = (evento) => {
     evento.preventDefault(); // impede o navegador de recarregar a página
-    onBuscar(texto.trim());
+    // Enter com uma sugestão marcada abre a peça; sem sugestão marcada, faz a busca
+    if (mostrar && marcada >= 0) {
+      escolher(sugestoes[marcada]);
+      return;
+    }
+    fechar();
+    onBuscar(termo);
   };
 
   const digitar = (evento) => {
     const valor = evento.target.value;
     setTexto(valor);
-    // Apagou tudo (ou clicou no "x" do campo)? Mostra todas as peças de novo,
-    // sem precisar clicar em Buscar.
+    setAberto(true);
+    setMarcada(-1);
+    // Apagou tudo (ou clicou no "x" do campo)? Mostra todas as peças de novo
     if (valor === "") onBuscar("");
   };
+
+  const teclar = (evento) => {
+    if (sugestoes.length === 0) return;
+
+    if (evento.key === "ArrowDown") {
+      evento.preventDefault(); // sem isso o cursor pularia para o fim do texto
+      setAberto(true);
+      setMarcada((marcada + 1) % sugestoes.length); // depois da última, volta à primeira
+    } else if (evento.key === "ArrowUp") {
+      evento.preventDefault();
+      setAberto(true);
+      setMarcada(marcada <= 0 ? sugestoes.length - 1 : marcada - 1);
+    } else if (evento.key === "Escape" && mostrar) {
+      evento.preventDefault(); // no campo "search", o Esc apagaria o texto
+      fechar();
+    }
+  };
+
+  const idMarcada = mostrar && marcada >= 0 ? `sugestao-${sugestoes[marcada].id}` : undefined;
 
   return (
     // Usar <form> permite buscar apertando Enter, sem código extra
     <form className="busca" onSubmit={enviar} role="search">
       <label htmlFor="campo-busca">Buscar peça pelo nome ou código</label>
       <div className="busca__linha">
-        <input
-          id="campo-busca"
-          type="search"
-          placeholder="Ex.: amortecedor ou AMT-1020"
-          value={texto}
-          onChange={digitar}
-        />
+        <div className="busca__campo">
+          <input
+            id="campo-busca"
+            type="search"
+            placeholder="Ex.: amortecedor ou AMT-1020"
+            value={texto}
+            onChange={digitar}
+            onKeyDown={teclar}
+            onBlur={fechar}
+            autoComplete="off" // desliga as sugestões do próprio navegador
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={mostrar}
+            aria-controls="busca-sugestoes"
+            aria-activedescendant={idMarcada}
+            aria-describedby={sugerir ? "busca-dica" : undefined}
+          />
+
+          {mostrar && (
+            <ul id="busca-sugestoes" className="busca__sugestoes" role="listbox" aria-label="Sugestões">
+              {sugestoes.map((peca, indice) => (
+                <li
+                  key={peca.id}
+                  id={`sugestao-${peca.id}`}
+                  role="option"
+                  aria-selected={indice === marcada}
+                  className="busca__sugestao"
+                  // onMouseDown + preventDefault: o campo não perde o foco ao clicar
+                  // (senão o onBlur fecharia a lista antes do clique contar)
+                  onMouseDown={(evento) => evento.preventDefault()}
+                  onClick={() => escolher(peca)}
+                  onMouseEnter={() => setMarcada(indice)}
+                >
+                  <span className="busca__sugestao-nome">{peca.nome}</span>
+                  <span className="busca__sugestao-info">
+                    {peca.codigo} · {peca.marca}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <button type="submit" className="botao botao--primario">
           Buscar
         </button>
       </div>
+
+      {sugerir && (
+        <p id="busca-dica" className="sr-only">
+          Digite {MINIMO_LETRAS} letras ou mais para ver sugestões. Use as setas para escolher.
+        </p>
+      )}
+      {/* Avisa o leitor de tela quantas sugestões apareceram */}
+      <p className="sr-only" role="status">
+        {mostrar ? `${sugestoes.length} sugestões disponíveis` : ""}
+      </p>
     </form>
   );
 };

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import CampoBusca from "../components/CampoBusca";
+import Carrossel from "../components/Carrossel";
+import banners from "../data/banners";
 import Filtros from "../components/Filtros";
 import GradePecas from "../components/GradePecas";
 import Paginacao from "../components/Paginacao";
@@ -20,7 +22,10 @@ import {
   listarModelos,
   listarMontadoras,
   ordenarPecas,
+  pontuarBusca,
 } from "../utils/filtrarPecas";
+
+const MAX_SUGESTOES = 6;
 
 const POR_PAGINA = 8;
 
@@ -29,6 +34,7 @@ const CHAVES_FILTRO = ["montadora", "modelo", "ano", "categoria", "marca", "prec
 
 const Home = () => {
   const { ehAdmin } = useSessao();
+  const navigate = useNavigate();
   const { adicionarPeca, notificacao, adicionarOposta, recusarOposta, fecharNotificacao } =
     useAdicionarAoCarrinho();
   const [pecas, setPecas] = useState([]);
@@ -91,6 +97,23 @@ const Home = () => {
 
   const buscar = (texto) => mudarParams({ q: texto, pagina: null });
 
+  // RF04: autocompletar. Usa a mesma nota de relevância da busca (pontuarBusca)
+  // e devolve as peças que mais combinam com o texto digitado.
+  const sugerirPecas = (texto) =>
+    pecas
+      .map((peca) => ({ peca, nota: pontuarBusca(peca, texto) }))
+      .filter((item) => item.nota > 0)
+      .sort((a, b) => b.nota - a.nota)
+      .slice(0, MAX_SUGESTOES)
+      .map((item) => item.peca);
+
+  // Escolheu uma sugestão: abre direto a página da peça
+  const abrirPeca = (peca) => navigate(`/pecas/${peca.id}`);
+
+  // O carrossel só aparece na vitrine "limpa": com busca ou filtro ativo,
+  // o cliente quer ver o resultado logo, sem banners empurrando a lista para baixo
+  const semBuscaNemFiltro = busca === "" && CHAVES_FILTRO.every((chave) => filtros[chave] === "");
+
   const mudarOrdem = (evento) => {
     const valor = evento.target.value;
     mudarParams({ ordem: valor === "relevancia" ? "" : valor, pagina: null });
@@ -135,6 +158,8 @@ const Home = () => {
         subtitulo="A peça certa para o seu veículo, já na primeira compra."
       />
 
+      {semBuscaNemFiltro && <Carrossel banners={banners} />}
+
       {erro && <MensagemErro mensagem={erro} />}
 
       {carregando ? (
@@ -142,7 +167,12 @@ const Home = () => {
       ) : (
         <div className="catalogo">
           <div className="catalogo__barra">
-            <CampoBusca valorInicial={busca} onBuscar={buscar} />
+            <CampoBusca
+              valorInicial={busca}
+              onBuscar={buscar}
+              sugerir={sugerirPecas}
+              onEscolher={abrirPeca}
+            />
             <Filtros
               valores={filtros}
               opcoes={{
