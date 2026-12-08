@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import FotoPeca from "./FotoPeca";
 import SeloPeca from "./SeloPeca";
 import { formatarPreco } from "../utils/formatarPreco";
 import { podeComprar } from "../utils/regrasCarrinho";
@@ -12,7 +13,7 @@ const PecaCard = ({ peca, onAdicionar, editavel = false }) => {
 
   return (
     <article className="card">
-      <img className="card__foto" src={peca.foto} alt={peca.nome} loading="lazy" />
+      <FotoPeca className="card__foto" src={peca.foto} alt={peca.nome} loading="lazy" />
 
       <div className="card__corpo">
         <SeloPeca peca={peca} />

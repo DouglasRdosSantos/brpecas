@@ -76,6 +76,33 @@ O pedido só anda pelo painel do administrador: Pago → Em separação → Envi
 
 ---
 
+## App instalável e offline (PWA)
+
+A loja é um **PWA** (*Progressive Web App*): pode ser instalada no computador ou no celular como um app e abre mesmo **sem internet**. Quem faz isso é o plugin [vite-plugin-pwa](https://vite-pwa-org.netlify.app/), configurado no `vite.config.js`.
+
+**Como funciona:**
+- No build, o plugin gera um **service worker** (`sw.js`). É um programa que o navegador instala junto com a loja e que guarda no cache os arquivos dela: página, JavaScript, CSS, banners e ícones.
+- Sem internet, o service worker entrega esses arquivos do cache. Os dados (peças, carrinho, pedidos) já ficam no IndexedDB, então a loja funciona normalmente.
+- As **fotos das peças** vêm de outro site (`placehold.co`). Cada foto vista com internet fica guardada. Uma foto nunca vista mostra a imagem "Foto indisponível" (`public/sem-foto.svg`) no lugar da imagem quebrada.
+
+**Como testar** (o service worker só existe no build, não no `npm run dev`):
+
+```bash
+npm run build
+npm run preview    # abre em http://localhost:4173
+```
+
+1. Abra a loja e navegue um pouco, com internet.
+2. DevTools (F12) → **Application** → **Service workers**: o `sw.js` aparece como *activated*.
+3. Na aba **Network**, troque *No throttling* por **Offline** e recarregue: a loja continua funcionando.
+4. Para instalar, use o ícone de instalar na barra de endereço do Chrome ou do Edge.
+
+**O que precisa de internet:** a busca do endereço pelo CEP (ViaCEP), mas sem ela dá para preencher o endereço à mão; e o vídeo do carrossel, que sem internet mostra só a capa.
+
+**Ícones:** o desenho fica em `public/icone.svg`. Os PNGs (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`) e o `favicon.ico` foram gerados a partir dele com o [@vite-pwa/assets-generator](https://vite-pwa-org.netlify.app/assets-generator/) (preset `minimal-2023`, com fundo azul-marinho `#0b2545` no ícone maskable e no da Apple). Se o desenho mudar, é preciso gerar os PNGs de novo.
+
+---
+
 ## Organização do código
 
 ```
@@ -129,6 +156,7 @@ src/
 | RNF04 Cartão e LGPD | Só o token do gateway, a bandeira e os 4 últimos números; aceite dos termos registrado no cadastro |
 | RNF08 Falha no pagamento | O pedido continua pendente, os dados ficam preenchidos e o clique duplo é bloqueado |
 | RNF09 Responsivo | De 320 px a 2560 px, sem rolagem horizontal |
+| PWA (instalável e offline) | `vite.config.js`, `public/icone.svg`, `components/FotoPeca.jsx` |
 | RNF10 Acessibilidade | Textos alternativos, teclado, foco visível, avisos para leitor de tela e contraste AA |
 
 ---

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import FotoPeca from "./FotoPeca";
 import { formatarPreco } from "../utils/formatarPreco";
 import {
   ajustarQuantidade,
@@ -50,7 +51,7 @@ const ItemCarrinho = ({ item, onAlterar, onRemover }) => {
 
   return (
     <li className="item-carrinho">
-      <img className="item-carrinho__foto" src={item.foto} alt={item.nome} />
+      <FotoPeca className="item-carrinho__foto" src={item.foto} alt={item.nome} />
 
       <div className="item-carrinho__info">
         <h2 className="item-carrinho__nome">{item.nome}</h2>

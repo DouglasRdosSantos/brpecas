@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import FotoPeca from "../components/FotoPeca";
 import SeloPeca from "../components/SeloPeca";
 import TabelaCompatibilidade from "../components/TabelaCompatibilidade";
 import NaoEncontrada from "../components/NaoEncontrada";
@@ -72,7 +73,7 @@ const PecaPage = () => {
 
   return (
     <article className="detalhe">
-      <img className="detalhe__foto" src={peca.foto} alt={peca.nome} />
+      <FotoPeca className="detalhe__foto" src={peca.foto} alt={peca.nome} />
 
       <div className="detalhe__info">
         <SeloPeca peca={peca} />
