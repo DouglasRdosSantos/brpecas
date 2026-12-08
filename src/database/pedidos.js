@@ -1,5 +1,5 @@
 // database/pedidos.js
-// Criação e consulta de pedidos (RF07).
+// Criação e consulta de pedidos (RF07), com cupom ou vale-presente (RF09).
 //
 // Como em usuarios.js: num sistema real isto roda no servidor. Por isso o pedido
 // NÃO confia nos preços e no frete que a tela mostrou: busca tudo de novo no banco
@@ -9,6 +9,7 @@ import { enviarEmail } from "./emails";
 import { calcularFrete } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
 import { limparChassi, validarChassi, validarCNPJ, validarCPF } from "../utils/validacoes";
+import { calcularDesconto, limparCodigo, motivoRecusa } from "../utils/cupons";
 
 export const STATUS_INICIAL = "Pendente de pagamento";
 
@@ -18,8 +19,16 @@ const gerarNumero = (id) => `BR-${String(id).padStart(6, "0")}`;
 const arredondar = (valor) => Math.round(valor * 100) / 100;
 
 // Cria o pedido. "itens" é o carrinho: [{ id, quantidade }].
+// codigoCupom (RF09) é opcional: cupom de desconto ou vale-presente.
 // Devolve { ok: true, id } ou { ok: false, erro }.
-export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete, chassi }) => {
+export const criarPedido = async ({
+  usuarioId,
+  itens,
+  endereco,
+  modalidadeFrete,
+  chassi,
+  codigoCupom = "",
+}) => {
   const db = await conectarDB();
 
   const usuario = await db.get("usuarios", usuarioId);
@@ -50,9 +59,9 @@ export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete,
   const frete = calcularFrete(endereco?.cep, unidades).find((opcao) => opcao.id === modalidadeFrete);
   if (!frete) return { ok: false, erro: "Escolha o endereço e a forma de entrega." };
 
-  // Transação: baixar o estoque e gravar o pedido acontecem JUNTOS.
+  // Transação: baixar o estoque, contar o uso do cupom e gravar o pedido acontecem JUNTOS.
   // Se algo der errado no meio, o banco desfaz tudo (nada fica pela metade).
-  const transacao = db.transaction(["pecas", "pedidos"], "readwrite");
+  const transacao = db.transaction(["pecas", "pedidos", "cupons"], "readwrite");
   const tabelaPecas = transacao.objectStore("pecas");
 
   const cancelar = async (erro) => {
@@ -87,6 +96,25 @@ export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete,
   }
 
   const subtotal = arredondar(linhas.reduce((soma, linha) => soma + linha.subtotal, 0));
+
+  // RF09: confere o código DE NOVO aqui dentro da transação (validade, limite, se está ativo).
+  // Entre a tela e este momento, outro cliente pode ter usado a última vaga do cupom.
+  let cupomUsado = null;
+  let desconto = 0;
+  const codigo = limparCodigo(codigoCupom);
+  if (codigo !== "") {
+    const tabelaCupons = transacao.objectStore("cupons");
+    const cupom = await tabelaCupons.index("codigo").get(codigo);
+    const motivo = motivoRecusa(cupom);
+    // cupomRecusado: avisa a tela para tirar o cupom do resumo
+    if (motivo) return { ...(await cancelar(`Cupom ${codigo}: ${motivo}`)), cupomRecusado: true };
+
+    desconto = calcularDesconto(cupom, subtotal);
+    // O pedido guarda uma CÓPIA do cupom: se a loja editar o cupom depois, o pedido não muda
+    cupomUsado = { codigo: cupom.codigo, categoria: cupom.categoria, tipo: cupom.tipo, valor: cupom.valor };
+    await tabelaCupons.put({ ...cupom, usos: cupom.usos + 1 });
+  }
+
   const pedido = {
     usuario_id: usuarioId,
     itens: linhas,
@@ -94,7 +122,10 @@ export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete,
     frete,
     chassi: chassiLimpo || null,
     subtotal,
-    total: arredondar(subtotal + frete.valor),
+    cupom: cupomUsado,
+    desconto,
+    // O desconto vale sobre as peças; o frete é cobrado inteiro
+    total: arredondar(subtotal - desconto + frete.valor),
     status: STATUS_INICIAL,
     criado_em: new Date().toISOString(),
   };
@@ -113,6 +144,16 @@ export const criarPedido = async ({ usuarioId, itens, endereco, modalidadeFrete,
   });
 
   return { ok: true, id };
+};
+
+// RF11: os pedidos de um cliente, do mais recente ao mais antigo.
+// Usa o índice "usuario_id" (criado no db.js): o banco já entrega só os pedidos
+// deste cliente, sem precisar ler a tabela inteira e filtrar.
+export const listarPedidosDoCliente = async (usuarioId) => {
+  const db = await conectarDB();
+  const pedidos = await db.getAllFromIndex("pedidos", "usuario_id", usuarioId);
+  // O índice devolve em ordem de id (do mais antigo ao mais novo): invertemos
+  return pedidos.reverse();
 };
 
 // Busca um pedido, mas só se ele for deste cliente (ninguém vê pedido dos outros)

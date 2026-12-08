@@ -1,20 +1,30 @@
+import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
 import { useSessao } from "../context/useSessao";
+import MenuConta from "./MenuConta";
 
 // Menu do topo. O NavLink coloca a classe "active" sozinho no link da página atual,
 // assim o usuário sabe onde está sem precisarmos escrever essa lógica.
-// RF04: visitante vê "Entrar" e "Criar conta"; quem está logado vê o próprio nome.
+// RF04:
+// - responsivo: no celular os links ficam atrás do botão "Menu" (no CSS, a partir
+//   de 768px de largura o botão some e os links aparecem sempre);
+// - visitante vê "Entrar" e "Criar conta"; quem está logado vê foto, nome e atalhos.
 const Menu = ({ quantidadeCarrinho = 0 }) => {
   const { usuario, ehAdmin, sair } = useSessao();
   const navigate = useNavigate();
+  const [aberto, setAberto] = useState(false); // menu do celular aberto?
 
   const sairDaConta = () => {
+    setAberto(false);
     sair();
     navigate("/");
   };
 
-  // "Douglas Ribeiro dos Santos" vira "Douglas"
-  const primeiroNome = usuario?.nome.split(" ")[0];
+  // Clicou em qualquer link do menu? Fecha o menu do celular.
+  // Um único onClick na <nav> pega os cliques de todos os links (o evento "sobe").
+  const fecharAoNavegar = (evento) => {
+    if (evento.target.closest("a")) setAberto(false);
+  };
 
   return (
     <header className="menu">
@@ -23,7 +33,29 @@ const Menu = ({ quantidadeCarrinho = 0 }) => {
           BR <span>Peças</span>
         </Link>
 
-        <nav aria-label="Menu principal">
+        <button
+          type="button"
+          className="menu__botao"
+          aria-expanded={aberto}
+          aria-controls="menu-principal"
+          onClick={() => setAberto(!aberto)}
+        >
+          <span aria-hidden="true">{aberto ? "✕" : "☰"}</span> Menu
+          {/* Com o menu fechado no celular, o número do carrinho continua visível */}
+          {quantidadeCarrinho > 0 && (
+            <>
+              <span className="badge">{quantidadeCarrinho}</span>
+              <span className="sr-only"> itens no carrinho</span>
+            </>
+          )}
+        </button>
+
+        <nav
+          id="menu-principal"
+          aria-label="Menu principal"
+          className={`menu__nav ${aberto ? "menu__nav--aberto" : ""}`}
+          onClick={fecharAoNavegar}
+        >
           <ul className="menu__lista">
             <li>
               {/* "end" faz o Início ficar ativo só na página "/" e não em todas */}
@@ -38,6 +70,12 @@ const Menu = ({ quantidadeCarrinho = 0 }) => {
                 </NavLink>
               </li>
             )}
+            {/* RF11: o cliente logado acompanha os pedidos dele */}
+            {usuario && !ehAdmin && (
+              <li>
+                <NavLink to="/pedidos">Meus pedidos</NavLink>
+              </li>
+            )}
             <li>
               <NavLink to="/carrinho">
                 Carrinho
@@ -48,20 +86,9 @@ const Menu = ({ quantidadeCarrinho = 0 }) => {
             </li>
 
             {usuario ? (
-              <>
-                <li className="menu__usuario">
-                  {/* No lugar da foto, a primeira letra do nome */}
-                  <span className="avatar" aria-hidden="true">
-                    {primeiroNome.charAt(0).toUpperCase()}
-                  </span>
-                  Olá, {primeiroNome}
-                </li>
-                <li>
-                  <button type="button" className="menu__sair" onClick={sairDaConta}>
-                    Sair
-                  </button>
-                </li>
-              </>
+              <li>
+                <MenuConta usuario={usuario} ehAdmin={ehAdmin} onSair={sairDaConta} />
+              </li>
             ) : (
               <>
                 <li>

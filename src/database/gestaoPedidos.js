@@ -6,6 +6,7 @@
 // Por isso toda função confere de novo se quem pediu é mesmo um administrador.
 import { conectarDB } from "./db";
 import { enviarEmail } from "./emails";
+import { devolverUsoCupom } from "./cupons";
 import { STATUS, devolverEstoque } from "./pagamentos";
 import { formatarPreco } from "../utils/formatarPreco";
 
@@ -234,7 +235,7 @@ export const cancelarPedidoAdmin = async (adminId, pedidoId, motivo) => {
   if (textoMotivo === "") return { ok: false, erro: "Informe o motivo do cancelamento." };
 
   // Transação com as DUAS tabelas: devolver o estoque e cancelar acontecem juntos
-  const transacao = db.transaction(["pecas", "pedidos"], "readwrite");
+  const transacao = db.transaction(["pecas", "pedidos", "cupons"], "readwrite");
   const tabelaPedidos = transacao.objectStore("pedidos");
   const atual = await tabelaPedidos.get(Number(pedidoId));
 
@@ -253,6 +254,8 @@ export const cancelarPedidoAdmin = async (adminId, pedidoId, motivo) => {
   const estorno = atual.status !== STATUS.pendente;
 
   await devolverEstoque(transacao.objectStore("pecas"), atual.itens);
+  // RF09: o uso do cupom volta (um vale-presente de uso único pode ser usado de novo)
+  await devolverUsoCupom(transacao.objectStore("cupons"), atual);
   const cancelado = comHistorico(
     {
       ...atual,
