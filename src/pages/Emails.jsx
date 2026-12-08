@@ -3,13 +3,11 @@ import { Link } from "react-router";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import Carregando from "../components/Carregando";
 import { listarEmails } from "../database/emails";
+import { formatarDataCurta } from "../utils/formatarData";
 
 // SIMULAÇÃO da caixa de e-mails. Mostra tudo que o sistema "enviou",
 // para dar para testar a confirmação de cadastro, a troca de senha,
 // o código do administrador e o desbloqueio de conta.
-const formatarData = (iso) =>
-  new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
-
 const Emails = () => {
   const [emails, setEmails] = useState(null);
 
@@ -34,7 +32,7 @@ const Emails = () => {
           <li key={email.id} className="email">
             <h2 className="email__assunto">{email.assunto}</h2>
             <p className="email__meta">
-              Para: {email.para} · {formatarData(email.enviado_em)}
+              Para: {email.para} · {formatarDataCurta(email.enviado_em)}
             </p>
             <p>{email.texto}</p>
             {email.codigo && (

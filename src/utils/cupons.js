@@ -2,6 +2,8 @@
 // Funções "puras": usadas pela tela (para mostrar o desconto na hora)
 // e pelo banco (que confere tudo de novo ao gravar o pedido).
 import { formatarPreco } from "./formatarPreco";
+import { arredondar } from "./numeros";
+import { dataDeHoje, formatarTextoData } from "./formatarData";
 
 export const CATEGORIAS_CUPOM = {
   cupom: "Cupom de desconto",
@@ -13,27 +15,11 @@ export const TIPOS_DESCONTO = {
   fixo: "Valor fixo (R$)",
 };
 
-const arredondar = (valor) => Math.round(valor * 100) / 100;
-
 // "  bemvindo 10 " vira "BEMVINDO10": o cliente não precisa digitar igualzinho
 export const limparCodigo = (codigo) => String(codigo ?? "").toUpperCase().replace(/\s/g, "");
 
 // Código: 4 a 20 letras, números ou hífen (ex.: BEMVINDO10, VALE-100)
 export const validarFormatoCodigo = (codigo) => /^[A-Z0-9-]{4,20}$/.test(limparCodigo(codigo));
-
-// Data no formato do <input type="date">: "2026-12-07".
-// Usamos a data LOCAL (do Brasil), e não toISOString(), que usa o horário de Londres
-// e às 22h já estaria no "dia seguinte".
-export const paraTextoData = (data) => {
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return `${data.getFullYear()}-${mes}-${dia}`;
-};
-
-export const dataDeHoje = () => paraTextoData(new Date());
-
-// "2026-12-31" vira "31/12/2026"
-export const formatarData = (data) => data.split("-").reverse().join("/");
 
 // RF09: por que o código foi recusado? Devolve "" quando o código pode ser usado.
 // Datas no formato "AAAA-MM-DD" podem ser comparadas como texto: "2026-01-05" < "2026-12-01".
@@ -41,7 +27,7 @@ export const formatarData = (data) => data.split("-").reverse().join("/");
 export const motivoRecusa = (cupom, hoje = dataDeHoje()) => {
   if (!cupom) return "Código não encontrado. Confira se digitou certo.";
   if (!cupom.ativo) return "Este código foi desativado pela loja.";
-  if (cupom.validade < hoje) return `Este código venceu em ${formatarData(cupom.validade)}.`;
+  if (cupom.validade < hoje) return `Este código venceu em ${formatarTextoData(cupom.validade)}.`;
   if (cupom.usos >= cupom.limite_usos) return "Este código já atingiu o limite de usos.";
   return "";
 };

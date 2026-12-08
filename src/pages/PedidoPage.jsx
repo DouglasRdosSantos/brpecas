@@ -11,7 +11,8 @@ import { useSessao } from "../context/useSessao";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { textoPrazo } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
-import { descreverPagamento, formatarDataHora, tipoDoStatus } from "../utils/formatarPedido";
+import { descreverPagamento, tipoDoStatus } from "../utils/formatarPedido";
+import { formatarDataHora } from "../utils/formatarData";
 
 // Mensagem do topo, conforme a situação do pedido
 const mensagemTopo = (pedido) => {

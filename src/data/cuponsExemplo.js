@@ -1,7 +1,7 @@
 // Cupons e vales-presente de exemplo (RF09/RF14). O db.js grava esta lista
 // na primeira vez que a tabela de cupons é criada, para dar para testar logo.
 // As datas são calculadas a partir de hoje, então os exemplos não "vencem" com o tempo.
-import { paraTextoData } from "../utils/cupons";
+import { paraTextoData } from "../utils/formatarData";
 
 // Data daqui a "dias" dias, no formato "AAAA-MM-DD" (negativo = no passado)
 const daquiA = (dias) => {

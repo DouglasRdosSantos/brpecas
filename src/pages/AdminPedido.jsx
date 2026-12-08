@@ -18,7 +18,8 @@ import { STATUS } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { formatarPreco } from "../utils/formatarPreco";
-import { descreverPagamento, formatarDataHora, tipoDoStatus } from "../utils/formatarPedido";
+import { descreverPagamento, tipoDoStatus } from "../utils/formatarPedido";
+import { formatarDataHora } from "../utils/formatarData";
 import { textoPrazo } from "../utils/frete";
 import AnaliseSolicitacao from "../components/AnaliseSolicitacao";
 

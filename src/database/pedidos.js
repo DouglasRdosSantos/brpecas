@@ -8,6 +8,7 @@ import { conectarDB } from "./db";
 import { enviarEmail } from "./emails";
 import { calcularFrete } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
+import { arredondar } from "../utils/numeros";
 import { limparChassi, validarChassi, validarCNPJ, validarCPF } from "../utils/validacoes";
 import { calcularDesconto, limparCodigo, motivoRecusa } from "../utils/cupons";
 import { completarGarantias } from "./devolucoes";
@@ -16,8 +17,6 @@ export const STATUS_INICIAL = "Pendente de pagamento";
 
 // Número que o cliente vê: "BR-000007"
 const gerarNumero = (id) => `BR-${String(id).padStart(6, "0")}`;
-
-const arredondar = (valor) => Math.round(valor * 100) / 100;
 
 // Cria o pedido. "itens" é o carrinho: [{ id, quantidade }].
 // codigoCupom (RF09) é opcional: cupom de desconto ou vale-presente.
@@ -36,7 +35,14 @@ export const criarPedido = async ({
   if (!usuario || usuario.perfil !== "cliente") {
     return { ok: false, erro: "Entre com uma conta de cliente para comprar." };
   }
-  if (itens.length === 0) return { ok: false, erro: "Seu carrinho está vazio." };
+  if (!Array.isArray(itens) || itens.length === 0) return { ok: false, erro: "Seu carrinho está vazio." };
+
+  // A quantidade precisa ser um número inteiro de 1 para cima.
+  // O carrinho fica no navegador, e quem souber mexer pode trocar por -3 ou 1.5:
+  // sem esta conferência, o estoque SUBIRIA e o total ficaria negativo.
+  if (itens.some((item) => !Number.isInteger(item.quantidade) || item.quantidade < 1)) {
+    return { ok: false, erro: "Há uma quantidade inválida no carrinho. Confira o carrinho e tente de novo." };
+  }
 
   // RN-02: antes da PRIMEIRA compra, confere o CPF/CNPJ de novo
   const pedidosAnteriores = await db.countFromIndex("pedidos", "usuario_id", usuarioId);

@@ -5,6 +5,7 @@
 // Como nos outros arquivos de database: num sistema real isto roda no servidor.
 // Por isso toda função confere de novo se quem pediu é mesmo um administrador.
 import { conectarDB } from "./db";
+import { ERRO_ACESSO, ehAdmin } from "./acesso";
 import { enviarEmail } from "./emails";
 import { devolverUsoCupom } from "./cupons";
 import { completarGarantias } from "./devolucoes";
@@ -39,10 +40,6 @@ export const limparRastreio = (codigo) => String(codigo ?? "").toUpperCase().rep
 export const validarRastreio = (codigo) => /^[A-Z0-9]{8,30}$/.test(limparRastreio(codigo));
 
 // ---------- Funções de apoio ----------
-
-const ERRO_ACESSO = { ok: false, erro: "Só o administrador pode fazer isso. Entre de novo." };
-
-const ehAdmin = async (db, adminId) => (await db.get("usuarios", adminId))?.perfil === "admin";
 
 // Cada mudança feita pela loja fica guardada no pedido (quem, quando e o quê)
 const comHistorico = (pedido, adminId, descricao) => ({

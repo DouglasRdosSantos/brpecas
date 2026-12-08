@@ -9,9 +9,9 @@ import { useSessao } from "../context/useSessao";
 import {
   CATEGORIAS_CUPOM,
   descreverDesconto,
-  formatarData,
   situacaoCupom,
 } from "../utils/cupons";
+import { formatarTextoData } from "../utils/formatarData";
 
 // RF14: gestão de cupons de desconto e vales-presente.
 // A lista e o formulário ficam na mesma página: "Novo cupom" ou "Editar" abre o
@@ -184,7 +184,7 @@ const GerenciarCupons = () => {
                     </td>
                     <td>{CATEGORIAS_CUPOM[cupom.categoria]}</td>
                     <td>{descreverDesconto(cupom)}</td>
-                    <td>{formatarData(cupom.validade)}</td>
+                    <td>{formatarTextoData(cupom.validade)}</td>
                     <td>
                       {cupom.usos} de {cupom.limite_usos}
                     </td>

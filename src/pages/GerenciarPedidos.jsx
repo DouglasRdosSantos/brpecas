@@ -7,7 +7,8 @@ import { listarTodosPedidos } from "../database/gestaoPedidos";
 import { STATUS } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";
 import { formatarPreco } from "../utils/formatarPreco";
-import { formatarDataCurta, tipoDoStatus } from "../utils/formatarPedido";
+import { tipoDoStatus } from "../utils/formatarPedido";
+import { formatarDataCurta } from "../utils/formatarData";
 import { normalizar } from "../utils/filtrarPecas";
 
 // RF13: lista de todos os pedidos da loja, com filtro por situação.

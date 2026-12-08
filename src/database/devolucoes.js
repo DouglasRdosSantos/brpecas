@@ -5,6 +5,7 @@
 // uma solicitação sempre pertence a um pedido e é lida junto com ele.
 // Assim não foi preciso criar outra tabela nem mudar a versão do banco.
 import { conectarDB } from "./db";
+import { ERRO_ACESSO, ehAdmin } from "./acesso";
 import { enviarEmail } from "./emails";
 import {
   MOTIVOS,
@@ -13,10 +14,6 @@ import {
   tipoDeAnexoValido,
   validarSolicitacao,
 } from "../utils/devolucoes";
-
-const ERRO_ACESSO = { ok: false, erro: "Só o administrador pode fazer isso. Entre de novo." };
-
-const ehAdmin = async (db, adminId) => (await db.get("usuarios", adminId))?.perfil === "admin";
 
 // Pedidos feitos antes do RF15 não guardaram a garantia de cada item:
 // completamos com a garantia atual da peça no catálogo.

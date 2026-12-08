@@ -7,7 +7,8 @@ import { listarPedidosDoCliente } from "../database/pedidos";
 import { STATUS } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";
 import { formatarPreco } from "../utils/formatarPreco";
-import { formatarDataCurta, tipoDoStatus } from "../utils/formatarPedido";
+import { tipoDoStatus } from "../utils/formatarPedido";
+import { formatarDataCurta } from "../utils/formatarData";
 
 // RF11: lista de pedidos do cliente, do mais recente ao mais antigo.
 // O detalhe (itens, valores, endereço, pagamento e rastreio) fica na PedidoPage.

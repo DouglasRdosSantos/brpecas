@@ -1,5 +1,6 @@
 // Regras do cartão de crédito (RF08). Funções "puras", sem React.
 import { somenteDigitos } from "./validacoes";
+import { arredondar } from "./numeros";
 
 // ---------- Número do cartão: algoritmo de Luhn ----------
 // O último número do cartão é um dígito verificador (parecido com o do CPF).
@@ -80,7 +81,7 @@ export const opcoesParcelas = (total) => {
   const maximo = Math.max(1, Math.min(MAX_PARCELAS, Math.floor(total / PARCELA_MINIMA)));
   return Array.from({ length: maximo }, (_, i) => ({
     vezes: i + 1,
-    valor: Math.round((total / (i + 1)) * 100) / 100,
+    valor: arredondar(total / (i + 1)),
   }));
 };
 

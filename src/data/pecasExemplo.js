@@ -3,9 +3,6 @@
 // Cada objeto tem EXATAMENTE o formato que fica salvo no banco.
 // Depois disso, as telas leem tudo do banco, e não mais deste arquivo.
 
-// Lista fixa de categorias da loja (usada nos filtros e no formulário).
-export const categorias = ["Freios", "Suspensão", "Iluminação", "Filtros"];
-
 const pecasExemplo = [
   {
     id: 1,

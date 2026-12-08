@@ -21,6 +21,7 @@ import GerenciarPedidos from "./pages/GerenciarPedidos";
 import AdminPedido from "./pages/AdminPedido";
 import GerenciarCupons from "./pages/GerenciarCupons";
 import GerenciarDevolucoes from "./pages/GerenciarDevolucoes";
+import GerenciarAdmins from "./pages/GerenciarAdmins";
 import Emails from "./pages/Emails";
 import Termos from "./pages/Termos";
 import Checkout from "./pages/Checkout";
@@ -78,6 +79,7 @@ const App = () => {
           <Route path="/admin/pedidos/:id" element={<RotaAdmin><AdminPedido /></RotaAdmin>} />
           <Route path="/admin/cupons" element={<RotaAdmin><GerenciarCupons /></RotaAdmin>} />
           <Route path="/admin/devolucoes" element={<RotaAdmin><GerenciarDevolucoes /></RotaAdmin>} />
+          <Route path="/admin/administradores" element={<RotaAdmin><GerenciarAdmins /></RotaAdmin>} />
           <Route path="/pecas/nova" element={<RotaAdmin><CreatePeca /></RotaAdmin>} />
           <Route path="/pecas/:id/editar" element={<RotaAdmin><EditPeca /></RotaAdmin>} />
 

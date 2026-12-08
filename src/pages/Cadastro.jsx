@@ -5,16 +5,7 @@ import CampoTexto from "../components/CampoTexto";
 import CampoSenha from "../components/CampoSenha";
 import MensagemErro from "../components/MensagemErro";
 import { cadastrarCliente, reenviarVerificacao } from "../database/usuarios";
-import {
-  TAMANHO_MINIMO_SENHA,
-  calcularIdade,
-  regrasSenha,
-  senhaForte,
-  validarCelular,
-  validarCNPJ,
-  validarCPF,
-  validarEmail,
-} from "../utils/validacoes";
+import { TAMANHO_MINIMO_SENHA, regrasSenha, validarCadastro } from "../utils/validacoes";
 
 const VALORES_VAZIOS = {
   tipo_documento: "CPF",
@@ -39,51 +30,6 @@ const ORDEM_CAMPOS = [
   "confirmacao",
   "aceite",
 ];
-
-const validar = (dados) => {
-  const erros = {};
-  const ehEmpresa = dados.tipo_documento === "CNPJ";
-
-  const nome = dados.nome.trim();
-  if (ehEmpresa && nome.length < 3) erros.nome = "Informe a razão social.";
-  // Nome completo = pelo menos nome e sobrenome (tem um espaço no meio)
-  if (!ehEmpresa && !/\S+\s+\S+/.test(nome)) erros.nome = "Informe o nome completo (nome e sobrenome).";
-
-  // RN-02: dígitos verificadores
-  if (ehEmpresa && !validarCNPJ(dados.documento)) erros.documento = "CNPJ inválido. Confira os caracteres.";
-  if (!ehEmpresa && !validarCPF(dados.documento)) erros.documento = "CPF inválido. Confira os números.";
-
-  if (!validarEmail(dados.email)) erros.email = "Informe um e-mail válido, como nome@exemplo.com.";
-
-  if (!validarCelular(dados.celular)) {
-    erros.celular = "Informe o celular com DDD, como (11) 98765-4321.";
-  }
-
-  // RN-01: maioridade
-  const idade = calcularIdade(dados.data_nascimento);
-  if (Number.isNaN(idade)) {
-    erros.data_nascimento = "Informe a data de nascimento.";
-  } else if (idade < 0 || idade > 120) {
-    erros.data_nascimento = "Confira a data de nascimento.";
-  } else if (idade < 18) {
-    erros.data_nascimento = ehEmpresa
-      ? "O responsável pela empresa precisa ter 18 anos ou mais."
-      : "É preciso ter 18 anos ou mais para se cadastrar.";
-  }
-
-  if (!senhaForte(dados.senha, TAMANHO_MINIMO_SENHA.cliente)) {
-    erros.senha = "A senha ainda não cumpre todas as regras da lista.";
-  }
-  if (dados.confirmacao !== dados.senha || dados.confirmacao === "") {
-    erros.confirmacao = "As duas senhas precisam ser iguais.";
-  }
-
-  if (!dados.aceite) {
-    erros.aceite = "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.";
-  }
-
-  return erros;
-};
 
 const Cadastro = () => {
   const [dados, setDados] = useState(VALORES_VAZIOS);
@@ -116,7 +62,7 @@ const Cadastro = () => {
     evento.preventDefault();
     setErroGeral("");
 
-    const novosErros = validar(dados);
+    const novosErros = validarCadastro(dados);
     setErros(novosErros);
     if (Object.keys(novosErros).length > 0) {
       focarPrimeiroErro(novosErros);
