@@ -6,6 +6,7 @@
 // O uso do código é contado em pedidos.js, na MESMA transação que grava o pedido:
 // assim dois clientes não conseguem usar a última vaga do cupom ao mesmo tempo.
 import { conectarDB } from "./db";
+import { ERRO_ACESSO, ehAdmin } from "./acesso";
 import {
   calcularDesconto,
   limparCodigo,
@@ -14,10 +15,6 @@ import {
 } from "../utils/cupons";
 
 const TABELA = "cupons";
-
-const ERRO_ACESSO = { ok: false, erro: "Só o administrador pode fazer isso. Entre de novo." };
-
-const ehAdmin = async (db, adminId) => (await db.get("usuarios", adminId))?.perfil === "admin";
 
 // ---------- RF09: cliente ----------
 

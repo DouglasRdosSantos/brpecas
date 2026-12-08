@@ -42,6 +42,12 @@ const Painel = () => {
           </Link>
         </li>
         <li>
+          <Link to="/admin/administradores" className="painel__atalho">
+            <strong>Administradores</strong>
+            <span>Ver as contas e desbloquear um administrador bloqueado.</span>
+          </Link>
+        </li>
+        <li>
           <Link to="/emails" className="painel__atalho">
             <strong>E-mails enviados</strong>
             <span>Simulação da caixa de e-mails do sistema.</span>

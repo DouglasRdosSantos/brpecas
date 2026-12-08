@@ -10,7 +10,7 @@ import Paginacao from "../components/Paginacao";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import NotificacaoCarrinho from "../components/NotificacaoCarrinho";
-import { categorias } from "../data/pecasExemplo";
+import { categorias } from "../data/categorias";
 import { listarPecas } from "../database/db";
 import { estaAtiva } from "../utils/regrasCarrinho";
 import { useAdicionarAoCarrinho } from "../context/useAdicionarAoCarrinho";

@@ -5,6 +5,7 @@
 // pessoa pode abrir o DevTools e mexer no banco. Aqui é uma simulação para
 // mostrar as regras funcionando enquanto o projeto não tem servidor.
 import { conectarDB } from "./db";
+import { ERRO_ACESSO, ehAdmin } from "./acesso";
 import { enviarEmail } from "./emails";
 import { calcularHash, conferirSenha, criarSenha, gerarCodigo, gerarToken } from "../utils/senha";
 import {
@@ -12,6 +13,7 @@ import {
   limparDocumento,
   senhaForte,
   somenteDigitos,
+  validarCadastro,
 } from "../utils/validacoes";
 
 const TABELA = "usuarios";
@@ -42,6 +44,32 @@ const salvar = async (usuario) => {
   return await db.put(TABELA, usuario);
 };
 
+// Muda o registro do usuário lendo DE NOVO dentro de uma transação.
+// Por quê? O mesmo registro guarda carrinho, endereços, foto e cartões. Se duas abas
+// lessem o usuário e gravassem a cópia delas, a segunda apagaria a mudança da primeira
+// (ex.: salvar o carrinho apagaria um cartão salvo na outra aba).
+// mudar(usuario) devolve { novo, ...outros } para gravar, ou { erro } para desistir.
+// Atenção: "mudar" não pode ter await (a transação fecha sozinha se ficar esperando).
+export const mudarUsuario = async (usuarioId, mudar) => {
+  const db = await conectarDB();
+  const transacao = db.transaction(TABELA, "readwrite");
+  const usuario = await transacao.store.get(usuarioId);
+  if (!usuario) {
+    await transacao.done;
+    return { ok: false, erro: "Conta não encontrada. Entre de novo." };
+  }
+
+  const { novo, erro, ...outros } = mudar(usuario);
+  if (erro) {
+    await transacao.done;
+    return { ok: false, erro };
+  }
+
+  await transacao.store.put(novo);
+  await transacao.done;
+  return { ok: true, ...outros };
+};
+
 const buscarPorEmail = async (email) => {
   const db = await conectarDB();
   return await db.getFromIndex(TABELA, "email", normalizarEmail(email));
@@ -70,9 +98,13 @@ const enviarEmailVerificacao = (usuario) =>
 
 // ---------- RF01: cadastro de cliente ----------
 
-// "dados" já chegam com o formato validado pelo formulário.
-// Aqui conferimos o que depende do banco: e-mail e documento repetidos.
+// A tela já validou, mas conferimos tudo de novo aqui (maioridade, CPF/CNPJ, senha forte,
+// aceite dos termos): quem souber mexer no navegador consegue pular a validação da tela.
+// Depois conferimos o que só o banco sabe: e-mail e documento repetidos.
 export const cadastrarCliente = async (dados) => {
+  const errosDeFormato = validarCadastro(dados);
+  if (Object.keys(errosDeFormato).length > 0) return { ok: false, erros: errosDeFormato };
+
   const db = await conectarDB();
   const email = normalizarEmail(dados.email);
   const documento = limparDocumento(dados.documento);
@@ -310,15 +342,13 @@ export const listarEnderecos = async (usuarioId) => {
 
 // Guarda um endereço novo na conta e devolve ele com o id
 export const adicionarEndereco = async (usuarioId, endereco) => {
-  const db = await conectarDB();
-  const usuario = await db.get(TABELA, usuarioId);
-  if (!usuario) throw new Error("Usuário não encontrado.");
-
   // randomUUID cria um id único, como "3b241101-e2bb-4255-8caf-4136c566a962"
-  const novo = { ...endereco, id: crypto.randomUUID() };
-  usuario.enderecos = [...(usuario.enderecos ?? []), novo];
-  await db.put(TABELA, usuario);
-  return novo;
+  const enderecoNovo = { ...endereco, id: crypto.randomUUID() };
+  const resultado = await mudarUsuario(usuarioId, (usuario) => ({
+    novo: { ...usuario, enderecos: [...(usuario.enderecos ?? []), enderecoNovo] },
+  }));
+  if (!resultado.ok) throw new Error(resultado.erro);
+  return enderecoNovo;
 };
 
 // ---------- Foto do usuário (RF04) ----------
@@ -326,17 +356,11 @@ export const adicionarEndereco = async (usuarioId, endereco) => {
 // foto: imagem já reduzida pela tela (texto "data:image/jpeg;base64,...") ou null para remover.
 // A imagem é pequena (160 × 160), então cabe no banco e na sessão sem pesar.
 export const salvarFotoUsuario = async (usuarioId, foto) => {
-  const db = await conectarDB();
-  const usuario = await db.get(TABELA, usuarioId);
-  if (!usuario) return { ok: false, erro: "Conta não encontrada. Entre de novo." };
-
   // Só aceitamos imagem: impede gravar qualquer texto no lugar da foto
   if (foto !== null && !String(foto).startsWith("data:image/")) {
     return { ok: false, erro: "O arquivo escolhido não é uma imagem." };
   }
-
-  await salvar({ ...usuario, foto });
-  return { ok: true };
+  return mudarUsuario(usuarioId, (usuario) => ({ novo: { ...usuario, foto } }));
 };
 
 // ---------- Carrinho salvo na conta (RF06) ----------
@@ -348,22 +372,67 @@ export const buscarCarrinhoDoUsuario = async (usuarioId) => {
 };
 
 export const salvarCarrinhoDoUsuario = async (usuarioId, itens) => {
-  const db = await conectarDB();
-  const usuario = await db.get(TABELA, usuarioId);
-  if (!usuario) return;
-  usuario.carrinho = itens;
-  await db.put(TABELA, usuario);
+  await mudarUsuario(usuarioId, (usuario) => ({ novo: { ...usuario, carrinho: itens } }));
 };
 
-// Link do e-mail de desbloqueio (RNF03)
+// ---------- RNF03: desbloqueio do administrador ----------
+
+// Volta a conta ao normal: sem bloqueio, sem tentativas e sem link ou código pendente
+const desbloqueado = (admin) => ({
+  ...admin,
+  bloqueado: false,
+  tentativas_falhas: 0,
+  token_desbloqueio: null, // o link do e-mail vale uma vez só
+  codigo_2fa: null,
+  codigo_2fa_expira_em: null,
+});
+
+// Link do e-mail de desbloqueio
 export const desbloquearAdmin = async (token) => {
   const admin = await buscarPorToken("token_desbloqueio", token);
   if (!admin) return false;
 
-  if (admin.bloqueado) {
-    admin.bloqueado = false;
-    admin.tentativas_falhas = 0;
-    await salvar(admin);
-  }
+  await salvar(desbloqueado(admin));
   return true;
+};
+
+// Lista dos administradores para o painel (sem senha, token ou código)
+export const listarAdmins = async (adminId) => {
+  const db = await conectarDB();
+  if (!(await ehAdmin(db, adminId))) return [];
+  const usuarios = await db.getAll(TABELA);
+  return usuarios
+    .filter((usuario) => usuario.perfil === "admin")
+    .map((admin) => ({
+      id: admin.id,
+      nome: admin.nome,
+      usuario: admin.usuario,
+      email: admin.email,
+      bloqueado: Boolean(admin.bloqueado),
+      tentativas_falhas: admin.tentativas_falhas ?? 0,
+    }));
+};
+
+// Desbloqueio feito por OUTRO administrador, pelo painel
+export const desbloquearPeloPainel = async (adminId, alvoId) => {
+  const db = await conectarDB();
+  const quemDesbloqueia = await db.get(TABELA, adminId);
+  if (quemDesbloqueia?.perfil !== "admin") return ERRO_ACESSO;
+  // Quem está bloqueado não consegue entrar, então isso nunca deveria acontecer.
+  // Mesmo assim conferimos: um admin não desbloqueia a si mesmo.
+  if (adminId === alvoId) return { ok: false, erro: "Peça para outro administrador desbloquear a sua conta." };
+
+  const resultado = await mudarUsuario(alvoId, (alvo) => {
+    if (alvo.perfil !== "admin") return { erro: "Administrador não encontrado." };
+    if (!alvo.bloqueado) return { erro: `A conta de ${alvo.nome} já está desbloqueada.` };
+    return { novo: desbloqueado(alvo), alvo };
+  });
+  if (!resultado.ok) return resultado;
+
+  await enviarEmail({
+    para: resultado.alvo.email,
+    assunto: "Sua conta de administrador foi desbloqueada",
+    texto: `${quemDesbloqueia.nome} desbloqueou a sua conta pelo painel. Se você não pediu isso, avise a equipe.`,
+  });
+  return { ok: true };
 };

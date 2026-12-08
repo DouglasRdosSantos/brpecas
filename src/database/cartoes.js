@@ -6,6 +6,7 @@
 // RNF04: a loja guarda só o TOKEN do gateway. Nunca o número completo nem o CVV.
 // Como nos outros arquivos de database: num sistema real isto roda no servidor.
 import { conectarDB } from "./db";
+import { mudarUsuario } from "./usuarios";
 import { somenteDigitos } from "../utils/validacoes";
 import {
   MAX_CARTOES,
@@ -19,28 +20,14 @@ import { apagarToken, tokenizarCartao } from "../utils/gatewaySimulado";
 
 // ---------- Funções de apoio ----------
 
-// Muda a lista de cartões lendo o usuário DE NOVO dentro de uma transação.
-// Por quê? O registro do usuário também guarda carrinho, endereços e foto. Se
-// gravássemos uma cópia antiga, poderíamos apagar uma mudança feita nesse meio-tempo.
+// Muda só a lista de cartões, usando o mudarUsuario (lê e grava numa transação só).
 // mudar(cartoes) devolve { cartoes, cartao } ou { erro }.
-const mudarCartoes = async (db, usuarioId, mudar) => {
-  const transacao = db.transaction("usuarios", "readwrite");
-  const usuario = await transacao.store.get(usuarioId);
-  if (!usuario) {
-    await transacao.done;
-    return { ok: false, erro: "Conta não encontrada. Entre de novo." };
-  }
-
-  const resultado = mudar(usuario.cartoes ?? []);
-  if (resultado.erro) {
-    await transacao.done;
-    return { ok: false, erro: resultado.erro };
-  }
-
-  await transacao.store.put({ ...usuario, cartoes: resultado.cartoes });
-  await transacao.done;
-  return { ok: true, cartao: resultado.cartao };
-};
+const mudarCartoes = (usuarioId, mudar) =>
+  mudarUsuario(usuarioId, (usuario) => {
+    const resultado = mudar(usuario.cartoes ?? []);
+    if (resultado.erro) return resultado;
+    return { novo: { ...usuario, cartoes: resultado.cartoes }, cartao: resultado.cartao };
+  });
 
 // A tela não precisa do token: ele só sai daqui para o gateway
 const semToken = (cartao) => {
@@ -61,7 +48,7 @@ const conferirLista = (cartoes, bandeira, final, validade) => {
 };
 
 // Põe um cartão novo na lista (o token já veio do gateway)
-const incluirCartao = async (db, usuarioId, { token, numero, validade, apelido }) => {
+const incluirCartao = async (usuarioId, { token, numero, validade, apelido }) => {
   const bandeira = detectarBandeira(numero);
   const final = somenteDigitos(numero).slice(-4);
   const novo = {
@@ -74,7 +61,7 @@ const incluirCartao = async (db, usuarioId, { token, numero, validade, apelido }
     criado_em: new Date().toISOString(),
   };
 
-  const resultado = await mudarCartoes(db, usuarioId, (cartoes) => {
+  const resultado = await mudarCartoes(usuarioId, (cartoes) => {
     const erro = conferirLista(cartoes, bandeira, final, validade);
     return erro ? { erro } : { cartoes: [...cartoes, novo], cartao: novo };
   });
@@ -121,7 +108,7 @@ export const cadastrarCartao = async (usuarioId, dados) => {
     return { ok: false, erro: "Não conseguimos falar com o gateway. O cartão não foi salvo. Tente de novo." };
   }
 
-  return incluirCartao(db, usuarioId, { ...dados, token });
+  return incluirCartao(usuarioId, { ...dados, token });
 };
 
 // Muda o apelido e a validade (os únicos dados que o RF10 deixa editar)
@@ -130,8 +117,7 @@ export const alterarCartao = async (usuarioId, cartaoId, { apelido, validade }) 
   if (erroApelido) return { ok: false, erro: erroApelido };
   if (!validarValidade(validade)) return { ok: false, erro: "Validade inválida ou vencida (use MM/AA)." };
 
-  const db = await conectarDB();
-  const resultado = await mudarCartoes(db, usuarioId, (cartoes) => {
+  const resultado = await mudarCartoes(usuarioId, (cartoes) => {
     const atual = cartoes.find((c) => c.id === cartaoId);
     if (!atual) return { erro: "Cartão não encontrado." };
 
@@ -147,8 +133,7 @@ export const alterarCartao = async (usuarioId, cartaoId, { apelido, validade }) 
 
 // Remove da conta e do cofre do gateway (a tela pede a confirmação antes)
 export const removerCartao = async (usuarioId, cartaoId) => {
-  const db = await conectarDB();
-  const resultado = await mudarCartoes(db, usuarioId, (cartoes) => {
+  const resultado = await mudarCartoes(usuarioId, (cartoes) => {
     const atual = cartoes.find((c) => c.id === cartaoId);
     if (!atual) return { erro: "Este cartão já não estava salvo." };
     return { cartoes: cartoes.filter((c) => c.id !== cartaoId), cartao: atual };
@@ -166,5 +151,4 @@ export const buscarCartaoSalvo = async (db, usuarioId, cartaoId) => {
 };
 
 // Guarda o cartão usado num pagamento aprovado (caixa "Salvar este cartão")
-export const guardarCartaoDoPagamento = async (db, usuarioId, dados) =>
-  incluirCartao(db, usuarioId, dados);
+export const guardarCartaoDoPagamento = (usuarioId, dados) => incluirCartao(usuarioId, dados);

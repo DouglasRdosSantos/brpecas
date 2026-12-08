@@ -4,25 +4,35 @@ import CabecalhoPagina from "../components/CabecalhoPagina";
 import FormPeca from "../components/FormPeca";
 import MensagemErro from "../components/MensagemErro";
 import { salvarPeca } from "../database/db";
+import { useSessao } from "../context/useSessao";
 
 const CreatePeca = () => {
+  const { usuario } = useSessao();
   const navigate = useNavigate();
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
 
-  // O FormPeca já validou os campos; aqui só gravamos no banco
+  // O FormPeca já validou os campos. O banco confere de novo e também
+  // o que só ele sabe (código repetido, peça do lado oposto).
+  // Devolve o resultado para o FormPeca mostrar os erros nos campos.
   const cadastrar = async (peca) => {
     setSalvando(true);
     setErro("");
 
     try {
-      const novoId = await salvarPeca(peca);
-      // Depois de salvar, abre a página da peça nova
-      navigate(`/pecas/${novoId}`);
-    } catch (erro) {
-      console.error(erro);
+      const resultado = await salvarPeca(usuario.id, peca);
+      if (resultado.ok) {
+        // Depois de salvar, abre a página da peça nova
+        navigate(`/pecas/${resultado.id}`);
+        return resultado;
+      }
+      setSalvando(false);
+      return resultado;
+    } catch (falha) {
+      console.error(falha);
       setErro("Não foi possível cadastrar a peça. Tente novamente.");
       setSalvando(false);
+      return undefined;
     }
   };
 

@@ -3,13 +3,6 @@
 import { STATUS } from "../database/pagamentos";
 import { formatarPreco } from "./formatarPreco";
 
-export const formatarDataHora = (data) =>
-  new Date(data).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" });
-
-// Versão curta, para tabelas: "07/12/2026 21:04"
-export const formatarDataCurta = (data) =>
-  new Date(data).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-
 // Texto do pagamento já aprovado, ex.: "Cartão Visa final 1111, 3x de R$ 50,00"
 export const descreverPagamento = (pagamento) => {
   switch (pagamento.metodo) {

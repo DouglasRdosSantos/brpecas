@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { categorias } from "../data/pecasExemplo";
+import { categorias } from "../data/categorias";
+import { validarPeca } from "../utils/validarPeca";
 
 // Valores de um formulário vazio (usado na página de cadastrar).
 const VALORES_VAZIOS = {
@@ -75,59 +76,54 @@ const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar, salva
 
   // ---------- Validação ----------
 
-  const validar = () => {
-    const novosErros = {};
+  // Converte os textos dos inputs para o formato que vai para o banco.
+  // Campo vazio vira NaN (e não 0, que é o que Number("") daria): assim
+  // "estoque vazio" é recusado em vez de virar "estoque zero".
+  const paraNumero = (texto) => (String(texto).trim() === "" ? NaN : Number(texto));
 
-    if (peca.nome.trim() === "") novosErros.nome = "Informe o nome da peça.";
-    if (peca.codigo.trim() === "") novosErros.codigo = "Informe o código da peça.";
-    if (peca.categoria === "") novosErros.categoria = "Escolha uma categoria.";
-    if (peca.marca.trim() === "") novosErros.marca = "Informe a marca.";
+  const converter = () => ({
+    ...peca,
+    codigo: peca.codigo.trim(),
+    nome: peca.nome.trim(),
+    marca: peca.marca.trim(),
+    preco: paraNumero(peca.preco),
+    estoque: paraNumero(peca.estoque),
+    garantia_meses: paraNumero(peca.garantia_meses),
+    lado: peca.lado === "" ? null : peca.lado,
+    par_lado_id: peca.lado === "" || peca.par_lado_id === "" ? null : Number(peca.par_lado_id),
+    compatibilidades: peca.compatibilidades.map((compat) => ({
+      ...compat,
+      ano_inicio: Number(compat.ano_inicio),
+      ano_fim: Number(compat.ano_fim),
+    })),
+  });
 
-    // Number("") vira 0, então um preço vazio também cai neste erro
-    if (!(Number(peca.preco) > 0)) {
-      novosErros.preco = "O preço deve ser maior que zero.";
-    }
-
-    const estoque = Number(peca.estoque);
-    if (peca.estoque === "" || estoque < 0 || !Number.isInteger(estoque)) {
-      novosErros.estoque = "O estoque deve ser um número inteiro igual ou maior que zero.";
-    }
-
-    const garantia = Number(peca.garantia_meses);
-    if (!(garantia >= 3 && garantia <= 12)) {
-      novosErros.garantia_meses = "A garantia deve ser de 3 a 12 meses.";
-    }
-
-    return novosErros;
+  // Leva o foco para o primeiro campo com erro (quem usa teclado ou leitor de tela chega lá)
+  const focarPrimeiroErro = (listaDeErros) => {
+    const primeiro = Object.keys(listaDeErros).find((campo) => campo !== "geral");
+    if (primeiro) document.querySelector(`.form-peca [name="${primeiro}"]`)?.focus();
   };
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault();
+    if (salvando) return;
 
-    const novosErros = validar();
+    // As mesmas regras que o banco usa (utils/validarPeca.js)
+    const pecaConvertida = converter();
+    const novosErros = validarPeca(pecaConvertida);
     setErros(novosErros);
+    if (Object.keys(novosErros).length > 0) {
+      focarPrimeiroErro(novosErros);
+      return;
+    }
 
-    // Se existe pelo menos um erro, não salva
-    if (Object.keys(novosErros).length > 0) return;
-
-    // Converte os textos dos inputs para o formato que vai para o banco
-    onSalvar({
-      ...peca,
-      codigo: peca.codigo.trim(),
-      nome: peca.nome.trim(),
-      marca: peca.marca.trim(),
-      preco: Number(peca.preco),
-      estoque: Number(peca.estoque),
-      garantia_meses: Number(peca.garantia_meses),
-      lado: peca.lado === "" ? null : peca.lado,
-      par_lado_id:
-        peca.lado === "" || peca.par_lado_id === "" ? null : Number(peca.par_lado_id),
-      compatibilidades: peca.compatibilidades.map((compat) => ({
-        ...compat,
-        ano_inicio: Number(compat.ano_inicio),
-        ano_fim: Number(compat.ano_fim),
-      })),
-    });
+    // O banco confere o que só ele sabe: código repetido e a peça do lado oposto.
+    // Se ele recusar, os erros voltam para os campos do formulário.
+    const resultado = await onSalvar(pecaConvertida);
+    if (resultado?.erros) {
+      setErros(resultado.erros);
+      focarPrimeiroErro(resultado.erros);
+    }
   };
 
   // Atalho para não repetir as props de acessibilidade em todo campo com erro
@@ -144,7 +140,7 @@ const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar, salva
     <form className="form-peca" onSubmit={enviar} noValidate>
       {temErros && (
         <p className="form-peca__alerta" role="alert">
-          Corrija os campos destacados antes de salvar.
+          {erros.geral ?? "Corrija os campos destacados antes de salvar."}
         </p>
       )}
 
@@ -301,7 +297,13 @@ const FormPeca = ({ valoresIniciais = {}, textoBotao = "Salvar", onSalvar, salva
               inputMode="numeric"
               value={peca.par_lado_id}
               onChange={alterarCampo}
+              aria-describedby={erros.par_lado_id ? "erro-par_lado_id" : "dica-par"}
+              aria-invalid={erros.par_lado_id ? true : undefined}
             />
+            <p id="dica-par" className="campo__dica">
+              A outra peça é ligada a esta automaticamente (o par vale nos dois sentidos).
+            </p>
+            <Erro id="erro-par_lado_id" texto={erros.par_lado_id} />
           </div>
         )}
 

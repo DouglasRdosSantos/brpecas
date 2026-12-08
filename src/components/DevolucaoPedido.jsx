@@ -3,6 +3,7 @@ import AndamentoSolicitacao from "./AndamentoSolicitacao";
 import MensagemErro from "./MensagemErro";
 import { abrirSolicitacao } from "../database/devolucoes";
 import { lerAnexo } from "../utils/arquivo";
+import { formatarDia } from "../utils/formatarData";
 import {
   MOTIVOS,
   TAMANHO_MAXIMO_ANEXO,
@@ -13,7 +14,6 @@ import {
   validarSolicitacao,
 } from "../utils/devolucoes";
 
-const formatarData = (data) => data.toLocaleDateString("pt-BR");
 
 // Devolução e garantia na página do pedido do cliente (RF15).
 // Mostra as solicitações já abertas (com o andamento) e o formulário para abrir uma nova.
@@ -119,7 +119,7 @@ const DevolucaoPedido = ({ pedido, usuarioId, onAtualizado }) => {
           <li key={chave}>
             <strong>{MOTIVOS[chave]}:</strong>{" "}
             {info.ate
-              ? `${info.ok ? "até" : "encerrado em"} ${formatarData(info.ate)}`
+              ? `${info.ok ? "até" : "encerrado em"} ${formatarDia(info.ate)}`
               : info.motivo}
           </li>
         ))}
@@ -181,7 +181,7 @@ const DevolucaoPedido = ({ pedido, usuarioId, onAtualizado }) => {
                   />
                   {item.quantidade} × {item.nome}
                   {/* Na garantia, mostra até quando cada peça está coberta */}
-                  {motivo === "defeito" && fim && ` · garantia até ${formatarData(fim)}`}
+                  {motivo === "defeito" && fim && ` · garantia até ${formatarDia(fim)}`}
                 </label>
               );
             })}

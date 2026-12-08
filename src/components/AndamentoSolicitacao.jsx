@@ -1,5 +1,5 @@
 import { MOTIVOS, tipoDaSolicitacao } from "../utils/devolucoes";
-import { formatarDataHora } from "../utils/formatarPedido";
+import { formatarDataHora } from "../utils/formatarData";
 import { formatarTamanho } from "../utils/arquivo";
 
 // Mostra uma solicitação de devolução ou garantia e o seu andamento (RF15).

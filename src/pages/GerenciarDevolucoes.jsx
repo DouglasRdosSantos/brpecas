@@ -6,7 +6,7 @@ import MensagemErro from "../components/MensagemErro";
 import { listarSolicitacoes } from "../database/devolucoes";
 import { useSessao } from "../context/useSessao";
 import { MOTIVOS, STATUS_SOLICITACAO, tipoDaSolicitacao } from "../utils/devolucoes";
-import { formatarDataCurta } from "../utils/formatarPedido";
+import { formatarDataCurta } from "../utils/formatarData";
 
 // RF15: todas as solicitações de devolução e garantia, com filtro por situação.
 // A análise (aprovar, recusar, concluir) fica na página do pedido.

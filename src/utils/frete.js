@@ -4,6 +4,7 @@
 // Aqui usamos uma tabela pelo PRIMEIRO número do CEP, que indica a região do país.
 // A loja fica em São Paulo, então quanto mais longe, mais caro e mais demorado.
 import { somenteDigitos } from "./validacoes";
+import { arredondar } from "./numeros";
 
 const TABELA = {
   0: { regiao: "Grande São Paulo", base: 14.9, prazo: 2 },
@@ -19,7 +20,6 @@ const TABELA = {
 };
 
 const POR_UNIDADE_EXTRA = 2.5; // cada peça a mais no pacote
-const arredondar = (valor) => Math.round(valor * 100) / 100;
 
 // Devolve as opções de entrega: [{ id, nome, valor, prazo_dias }]
 // "unidades" é o total de peças do pedido (soma das quantidades).

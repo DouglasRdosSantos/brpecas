@@ -19,6 +19,7 @@ const ATALHOS_ADMIN = [
   { para: "/admin/pedidos", texto: "Gerenciar pedidos" },
   { para: "/admin/cupons", texto: "Cupons e vales-presente" },
   { para: "/admin/devolucoes", texto: "Devoluções e garantia" },
+  { para: "/admin/administradores", texto: "Administradores" },
   { para: "/conta", texto: "Minha conta e foto" },
 ];
 

@@ -6,8 +6,10 @@ import NaoEncontrada from "../components/NaoEncontrada";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
 import { buscarPeca, atualizarPeca } from "../database/db";
+import { useSessao } from "../context/useSessao";
 
 const EditPeca = () => {
+  const { usuario } = useSessao();
   const { id } = useParams();
   const navigate = useNavigate();
   const [peca, setPeca] = useState(null);
@@ -42,12 +44,19 @@ const EditPeca = () => {
     setErro("");
 
     try {
-      await atualizarPeca(id, pecaAlterada);
-      navigate(`/pecas/${id}`);
-    } catch (erro) {
-      console.error(erro);
+      const resultado = await atualizarPeca(usuario.id, id, pecaAlterada);
+      if (resultado.ok) {
+        navigate(`/pecas/${id}`);
+        return resultado;
+      }
+      // Recusado pelo banco (ex.: código repetido): o FormPeca mostra os erros nos campos
+      setSalvando(false);
+      return resultado;
+    } catch (falha) {
+      console.error(falha);
       setErro("Não foi possível salvar as alterações. Tente novamente.");
       setSalvando(false);
+      return undefined;
     }
   };
 

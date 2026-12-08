@@ -115,3 +115,52 @@ export const limparChassi = (chassi) =>
     .replace(/\s/g, "");
 
 export const validarChassi = (chassi) => /^[A-HJ-NPR-Z0-9]{17}$/.test(limparChassi(chassi));
+
+// ---------- RF01: cadastro de cliente ----------
+// Usada pela tela (para mostrar os erros na hora) e pelo banco (que confere de novo).
+// Devolve { campo: "mensagem" }; vazio quer dizer que está tudo certo.
+export const validarCadastro = (dados) => {
+  const erros = {};
+  const ehEmpresa = dados.tipo_documento === "CNPJ";
+  if (!["CPF", "CNPJ"].includes(dados.tipo_documento)) erros.documento = "Escolha CPF ou CNPJ.";
+
+  const nome = String(dados.nome ?? "").trim();
+  if (ehEmpresa && nome.length < 3) erros.nome = "Informe a razão social.";
+  // Nome completo = pelo menos nome e sobrenome (tem um espaço no meio)
+  if (!ehEmpresa && !/\S+\s+\S+/.test(nome)) erros.nome = "Informe o nome completo (nome e sobrenome).";
+
+  // RN-02: dígitos verificadores
+  if (ehEmpresa && !validarCNPJ(dados.documento)) erros.documento = "CNPJ inválido. Confira os caracteres.";
+  if (!ehEmpresa && !validarCPF(dados.documento)) erros.documento = "CPF inválido. Confira os números.";
+
+  if (!validarEmail(dados.email)) erros.email = "Informe um e-mail válido, como nome@exemplo.com.";
+
+  if (!validarCelular(dados.celular)) {
+    erros.celular = "Informe o celular com DDD, como (11) 98765-4321.";
+  }
+
+  // RN-01: maioridade
+  const idade = calcularIdade(dados.data_nascimento);
+  if (Number.isNaN(idade)) {
+    erros.data_nascimento = "Informe a data de nascimento.";
+  } else if (idade < 0 || idade > 120) {
+    erros.data_nascimento = "Confira a data de nascimento.";
+  } else if (idade < 18) {
+    erros.data_nascimento = ehEmpresa
+      ? "O responsável pela empresa precisa ter 18 anos ou mais."
+      : "É preciso ter 18 anos ou mais para se cadastrar.";
+  }
+
+  if (!senhaForte(dados.senha, TAMANHO_MINIMO_SENHA.cliente)) {
+    erros.senha = "A senha ainda não cumpre todas as regras da lista.";
+  }
+  if (dados.confirmacao !== dados.senha || dados.confirmacao === "") {
+    erros.confirmacao = "As duas senhas precisam ser iguais.";
+  }
+
+  if (!dados.aceite) {
+    erros.aceite = "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.";
+  }
+
+  return erros;
+};

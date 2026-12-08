@@ -3,7 +3,8 @@ import { Link } from "react-router";
 import CabecalhoPagina from "../components/CabecalhoPagina";
 import Carregando from "../components/Carregando";
 import MensagemErro from "../components/MensagemErro";
-import { atualizarEstoque, listarPecas, mudarSituacaoPeca } from "../database/db";
+import { atualizarEstoque, listarPecas, mudarSituacaoPeca, primeiroErro } from "../database/db";
+import { useSessao } from "../context/useSessao";
 import { formatarPreco } from "../utils/formatarPreco";
 import { pontuarBusca } from "../utils/filtrarPecas";
 import { estaAtiva } from "../utils/regrasCarrinho";
@@ -19,6 +20,7 @@ const SITUACOES = {
 };
 
 const GerenciarPecas = () => {
+  const { usuario } = useSessao();
   const [pecas, setPecas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -71,7 +73,11 @@ const GerenciarPecas = () => {
     setErro("");
     setAviso("");
     try {
-      await mudarSituacaoPeca(peca.id, ativar);
+      const resultado = await mudarSituacaoPeca(usuario.id, peca.id, ativar);
+      if (!resultado.ok) {
+        setErro(`${peca.nome}: ${primeiroErro(resultado)}`);
+        return;
+      }
       trocarNaLista(peca.id, { ativo: ativar });
       setAviso(`${peca.nome} foi ${ativar ? "reativada e voltou à loja" : "inativada"}.`);
     } catch (erro) {
@@ -107,7 +113,11 @@ const GerenciarPecas = () => {
     setErro("");
     setAviso("");
     try {
-      await atualizarEstoque(peca.id, novoEstoque);
+      const resultado = await atualizarEstoque(usuario.id, peca.id, novoEstoque);
+      if (!resultado.ok) {
+        setErro(`Estoque de ${peca.nome}: ${primeiroErro(resultado)}`);
+        return;
+      }
       trocarNaLista(peca.id, { estoque: novoEstoque });
       // Tira o texto digitado: o campo volta a mostrar o valor salvo no banco
       const outros = { ...estoquesDigitados };

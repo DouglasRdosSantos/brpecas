@@ -11,6 +11,7 @@ import {
 import { listarCartoes } from "../database/cartoes";
 import { CARTEIRAS } from "../utils/gatewaySimulado";
 import { formatarPreco } from "../utils/formatarPreco";
+import { formatarDia, formatarHora } from "../utils/formatarData";
 
 const METODOS = [
   { id: "cartao", nome: "Cartão de crédito" },
@@ -18,9 +19,6 @@ const METODOS = [
   { id: "boleto", nome: "Boleto" },
   { id: "carteira", nome: "Carteira digital" },
 ];
-
-const formatarHora = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { timeStyle: "short" });
-const formatarData = (ms) => new Date(ms).toLocaleDateString("pt-BR");
 
 // Escolha da forma de pagamento e pagamento de um pedido pendente (RF08).
 // onAtualizado(): avisa a página para buscar o pedido de novo no banco.
@@ -198,7 +196,7 @@ const PagamentoPedido = ({ pedido, usuarioId, onAtualizado, onOcupado }) => {
           {boleto ? (
             <>
               <p>
-                Pague até <strong>{formatarData(boleto.vencimento)}</strong> em qualquer banco ou lotérica.
+                Pague até <strong>{formatarDia(boleto.vencimento)}</strong> em qualquer banco ou lotérica.
                 A confirmação leva até 3 dias úteis; as peças são separadas depois disso.
               </p>
               <label htmlFor="boleto-linha">Linha digitável</label>

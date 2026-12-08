@@ -193,7 +193,7 @@ export const pagarComCartao = async (pedidoId, usuarioId, dados) => {
   // RF10: salva o cartão só DEPOIS do pagamento aprovado.
   // Se não der (cartão repetido ou limite), o pagamento continua valendo.
   if (vaiSalvar) {
-    const salvo = await guardarCartaoDoPagamento(db, usuarioId, { ...dados, token: resposta.token });
+    const salvo = await guardarCartaoDoPagamento(usuarioId, { ...dados, token: resposta.token });
     if (!salvo.ok) console.warn("Cartão não salvo:", salvo.erro);
   }
   return { ok: true };
