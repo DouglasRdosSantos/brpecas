@@ -158,6 +158,7 @@ src/
 | RNF09 Responsivo | De 320 px a 2560 px, sem rolagem horizontal |
 | PWA (instalável e offline) | `vite.config.js`, `public/icone.svg`, `components/FotoPeca.jsx` |
 | RNF10 Acessibilidade | Textos alternativos, teclado, foco visível, avisos para leitor de tela e contraste AA |
+| RNF11 Carrinho sincronizado | Uma mudança feita numa aba aparece na hora nas outras abas do mesmo navegador (`BroadcastChannel` em `context/CarrinhoProvider.jsx`); o carrinho do cliente fica salvo na conta |
 
 ---
 
@@ -190,5 +191,5 @@ Este projeto não tem servidor: tudo roda no navegador. Por isso:
 - **Segurança:** o banco, a sessão e o carrinho ficam no navegador. Quem abrir o DevTools consegue mexer neles, inclusive "virar" administrador. O `database/` confere as regras de novo, mas num sistema real isso seria feito pelo servidor.
 - **E-mails simulados:** a página `/emails` mostra todos os e-mails enviados pelo sistema, inclusive o código da segunda etapa do admin. Ela existe só para dar para testar sem um servidor de e-mail.
 - **Pagamento simulado:** nenhum pagamento é real. O gateway (`utils/gatewaySimulado.js`) decide o resultado pelos cartões de teste.
-- **Cada navegador tem o seu banco:** os dados não passam de um computador para outro. Por isso o RNF11 (carrinho igual em qualquer dispositivo) só é atendido dentro do mesmo navegador.
+- **Cada navegador tem o seu banco:** os dados não passam de um computador para outro. Por isso o RNF11 (carrinho igual em qualquer dispositivo) só é atendido dentro do mesmo navegador (entre as abas abertas dele).
 - **Desempenho e disponibilidade:** o RNF05, o RNF06 e o RNF07 (500 usuários simultâneos, 99,9% no ar) dependem de servidor e não podem ser medidos aqui.

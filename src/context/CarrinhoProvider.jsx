@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CarrinhoContext } from "./CarrinhoContext";
 import { useSessao } from "./useSessao";
 import { listarPecas } from "../database/db";
@@ -13,10 +13,19 @@ import {
 // Onde o carrinho fica guardado (RF06):
 // - VISITANTE: no localStorage do navegador (continua lá ao recarregar a página).
 // - LOGADO: na conta, no banco. Ao entrar, o carrinho de visitante é juntado ao da conta.
+// - RNF11: uma mudança feita numa aba aparece na hora nas outras abas abertas da loja.
 // O carrinho guarda só { id, quantidade }. Nome, preço e estoque vêm sempre do banco,
 // assim uma mudança de preço feita pelo administrador já aparece no carrinho.
 const CHAVE = "br-pecas-carrinho";
 const CHAVE_RECUSADOS = "br-pecas-lados-recusados";
+
+// RNF11: canal para as abas e janelas da loja avisarem umas às outras quando o
+// carrinho muda. O BroadcastChannel é um "rádio" do navegador: uma aba fala no
+// canal e todas as outras abas do mesmo site ouvem na hora.
+const CANAL_CARRINHO = "br-pecas-carrinho";
+
+// Dois carrinhos são iguais se têm as mesmas peças, nas mesmas quantidades e na mesma ordem
+const mesmosItens = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // Lê uma lista salva no localStorage ou no sessionStorage
 const lerLista = (armazenamento, chave) => {
@@ -105,17 +114,81 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
     };
   }, [usuarioId]);
 
+  // ---------- RNF11: o mesmo carrinho em todas as abas ----------
+
+  // Quem é o dono do carrinho: o id do cliente, ou "visitante".
+  // Uma aba só aceita o aviso de outra aba do MESMO dono.
+  const dono = usuarioId ?? "visitante";
+  const canalRef = useRef(null);
+  // true quando os itens acabaram de chegar de outra aba (ou do banco):
+  // aí esta aba NÃO salva de novo nem avisa as outras. Sem isso, as abas
+  // ficariam se avisando sem parar, uma respondendo à outra.
+  const veioDeFora = useRef(false);
+
+  // Troca o carrinho desta aba pelo que veio de fora, se for diferente
+  const receberDeFora = useCallback((recebidos) => {
+    if (!Array.isArray(recebidos)) return;
+    setItens((atuais) => {
+      if (mesmosItens(atuais, recebidos)) return atuais; // nada mudou: nem re-renderiza
+      veioDeFora.current = true;
+      return recebidos;
+    });
+  }, []);
+
+  // Abre o canal e ouve as outras abas.
+  // Só depois de carregar: um aviso que chegasse durante a carga seria SOMADO
+  // ao carrinho da conta (a mesma peça contada duas vezes).
+  useEffect(() => {
+    if (!carregado) return undefined;
+    if (typeof BroadcastChannel === "undefined") return undefined; // navegador muito antigo
+    const canal = new BroadcastChannel(CANAL_CARRINHO);
+    canalRef.current = canal;
+    canal.onmessage = (evento) => {
+      if (evento.data?.dono === dono) receberDeFora(evento.data.itens);
+    };
+    return () => {
+      canal.close();
+      canalRef.current = null;
+    };
+  }, [carregado, dono, receberDeFora]);
+
+  // Garantia extra: quando a pessoa VOLTA para esta aba, lê o carrinho salvo de novo.
+  // Cobre o caso de um aviso perdido (o navegador "congela" abas paradas há muito tempo).
+  useEffect(() => {
+    if (!carregado) return undefined;
+    const aoVoltarParaAba = () => {
+      if (document.visibilityState !== "visible") return;
+      if (usuarioId === null) {
+        receberDeFora(lerLista(localStorage, CHAVE));
+      } else {
+        buscarCarrinhoDoUsuario(usuarioId)
+          .then(receberDeFora)
+          .catch((erro) => console.error("Não foi possível atualizar o carrinho.", erro));
+      }
+    };
+    document.addEventListener("visibilitychange", aoVoltarParaAba);
+    return () => document.removeEventListener("visibilitychange", aoVoltarParaAba);
+  }, [carregado, usuarioId, receberDeFora]);
+
   // Toda vez que os itens mudam, salva: no localStorage (visitante) ou na conta (logado).
   // Logado: só depois de carregar, senão a lista vazia do começo apagaria o carrinho salvo.
+  // Depois de salvar, avisa as outras abas (RNF11).
   useEffect(() => {
+    if (veioDeFora.current) {
+      veioDeFora.current = false; // já está salvo: veio de outra aba ou do banco
+      return;
+    }
+    const avisarOutrasAbas = () => canalRef.current?.postMessage({ dono, itens });
+
     if (usuarioId === null) {
       localStorage.setItem(CHAVE, JSON.stringify(itens));
+      avisarOutrasAbas();
     } else if (carregado) {
-      salvarCarrinhoDoUsuario(usuarioId, itens).catch((erro) =>
-        console.error("Não foi possível salvar o carrinho na conta.", erro)
-      );
+      salvarCarrinhoDoUsuario(usuarioId, itens)
+        .then(avisarOutrasAbas) // só avisa depois de gravar: a outra aba pode reler o banco
+        .catch((erro) => console.error("Não foi possível salvar o carrinho na conta.", erro));
     }
-  }, [itens, usuarioId, carregado]);
+  }, [itens, usuarioId, carregado, dono]);
 
   useEffect(() => {
     sessionStorage.setItem(CHAVE_RECUSADOS, JSON.stringify(ladosRecusados));
