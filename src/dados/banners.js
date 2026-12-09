@@ -30,19 +30,17 @@ const banners = [
   {
     id: "video",
     titulo: "Veja a BR Peças em ação",
-    texto: "Um vídeo curto sobre como escolher a peça certa para o seu veículo.",
+    texto: "Suspensão, freios e motor: peças de qualidade para manter o seu carro rodando com segurança.",
     link: "/catalogo?categoria=Suspensão",
     textoLink: "Ver peças de suspensão",
     tipo: "video",
-    // O navegador tenta as fontes na ordem. Coloque o vídeo da loja em
-    // public/banners/video-loja.mp4; enquanto ele não existir, toca o vídeo
-    // de exemplo (licença CC0, livre para uso) da documentação da MDN.
-    fontes: [
-      "/banners/video-loja.mp4",
-      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    ],
-    capa: "/banners/video-capa.svg", // imagem mostrada antes de o vídeo carregar
-    alt: "Vídeo sem som sobre a escolha de peças",
+    // Vídeo "Mechanic working in the bottom of a car" (Mixkit, id 13260), de uso
+    // livre pela Mixkit License: https://mixkit.co/license/#videoFree
+    // Fica na própria loja (public/banners) para não depender de outro site.
+    fontes: ["/banners/video-loja.mp4"],
+    // Primeiro quadro do vídeo: aparece antes de ele carregar e sem internet
+    capa: "/banners/video-capa.jpg",
+    alt: "Vídeo sem som de um mecânico trabalhando na suspensão de um carro no elevador da oficina",
   },
   {
     id: "pagamento",

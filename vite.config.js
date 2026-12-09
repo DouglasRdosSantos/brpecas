@@ -35,9 +35,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // O que vai para o cache já na instalação. Sem o svg e o png, os banners
-        // do carrossel e os ícones ficariam quebrados sem internet.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // O que vai para o cache já na instalação. Sem o svg, o png e o jpg, os banners
+        // do carrossel (e a capa do vídeo) e os ícones ficariam quebrados sem internet.
+        // O mp4 fica de fora (4 MB): sem internet, o banner do vídeo mostra só a capa.
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico,webmanifest}'],
         // Qualquer endereço da loja (ex.: /pecas/5) abre o index.html do cache,
         // e o React Router mostra a página certa
         navigateFallback: 'index.html',
