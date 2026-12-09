@@ -47,8 +47,10 @@ export default defineConfig({
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         runtimeCaching: [
           {
-            // Fotos das peças: vêm de outro site (placehold.co). Cada foto vista com
-            // internet fica guardada e aparece depois, mesmo offline.
+            // Fotos de outro site (placehold.co), das versões antigas da loja. Hoje as fotos
+            // das peças ficam em public/fotos e já entram no cache pelo globPatterns acima;
+            // esta regra fica para alguma peça que ainda aponte para lá.
+            // Cada foto vista com internet fica guardada e aparece depois, mesmo offline.
             // "CacheFirst": usa a cópia guardada primeiro (a foto não muda).
             urlPattern: ({ url }) => url.origin === 'https://placehold.co',
             handler: 'CacheFirst',
