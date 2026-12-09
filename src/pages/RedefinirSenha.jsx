@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import CampoSenha from "../components/CampoSenha";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import LayoutConta from "../componentes/LayoutConta";
+import CampoSenha from "../componentes/CampoSenha";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { consultarRedefinicao, redefinirSenha } from "../database/usuarios";
 import { TAMANHO_MINIMO_SENHA, regrasSenha, senhaForte } from "../utils/validacoes";
 
@@ -75,8 +75,7 @@ const RedefinirSenha = () => {
   };
 
   return (
-    <>
-      <CabecalhoPagina titulo="Criar nova senha" />
+    <LayoutConta titulo="Criar nova senha">
       <form className="form-conta" onSubmit={enviar} noValidate>
         {erroGeral && <MensagemErro mensagem={erroGeral} />}
 
@@ -101,7 +100,7 @@ const RedefinirSenha = () => {
           {enviando ? "Salvando..." : "Salvar nova senha"}
         </button>
       </form>
-    </>
+    </LayoutConta>
   );
 };
 

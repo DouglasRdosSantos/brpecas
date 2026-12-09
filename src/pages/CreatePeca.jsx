@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import FormPeca from "../components/FormPeca";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import FormPeca from "../componentes/FormPeca";
+import MensagemErro from "../componentes/MensagemErro";
 import { salvarPeca } from "../database/db";
 import { useSessao } from "../context/useSessao";
 

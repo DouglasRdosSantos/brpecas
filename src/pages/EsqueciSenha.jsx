@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import CampoTexto from "../components/CampoTexto";
+import LayoutConta from "../componentes/LayoutConta";
+import CampoTexto from "../componentes/CampoTexto";
 import { pedirRedefinicao } from "../database/usuarios";
 import { validarEmail } from "../utils/validacoes";
 
@@ -43,11 +43,7 @@ const EsqueciSenha = () => {
   }
 
   return (
-    <>
-      <CabecalhoPagina
-        titulo="Esqueci minha senha"
-        subtitulo="Informe o e-mail da sua conta para receber um link de redefinição."
-      />
+    <LayoutConta titulo="Esqueci minha senha" subtitulo="Informe o e-mail da sua conta para receber um link de redefinição.">
 
       <form className="form-conta" onSubmit={enviar} noValidate>
         <CampoTexto
@@ -66,7 +62,7 @@ const EsqueciSenha = () => {
           Lembrou a senha? <Link to="/entrar">Entrar</Link>
         </p>
       </form>
-    </>
+    </LayoutConta>
   );
 };
 

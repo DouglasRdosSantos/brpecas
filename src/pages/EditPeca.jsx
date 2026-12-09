@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import FormPeca from "../components/FormPeca";
-import NaoEncontrada from "../components/NaoEncontrada";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import FormPeca from "../componentes/FormPeca";
+import NaoEncontrada from "../componentes/NaoEncontrada";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { buscarPeca, atualizarPeca } from "../database/db";
 import { useSessao } from "../context/useSessao";
 

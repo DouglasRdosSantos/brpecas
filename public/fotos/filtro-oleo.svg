@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça FLT-8015: filtro de óleo (lata cilíndrica com anel de vedação embaixo) -->
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="352" rx="130" ry="13" fill="#c9d1db"/>
+  <!-- anel de vedação -->
+  <ellipse cx="300" cy="322" rx="80" ry="16" fill="#1b2430"/>
+  <!-- corpo -->
+  <path d="M210 82 V308 A90 20 0 0 0 390 308 V82 Z" fill="#13315c"/>
+  <ellipse cx="300" cy="82" rx="90" ry="20" fill="#1d4477"/>
+  <!-- ranhuras para a chave de filtro -->
+  <g stroke="#0b2545" stroke-width="6">
+    <path d="M228 108 V146 M252 112 V150 M276 114 V152 M300 115 V153 M324 114 V152 M348 112 V150 M372 108 V146"/>
+  </g>
+  <!-- faixa laranja (rótulo) -->
+  <path d="M210 176 V250 A90 20 0 0 0 390 250 V176 A90 20 0 0 1 210 176 Z" fill="#fb923c"/>
+  <path d="M232 206 H368 M232 222 H330" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <!-- brilho -->
+  <rect x="226" y="96" width="12" height="214" rx="6" fill="#ffffff" opacity="0.15"/>
+</svg>

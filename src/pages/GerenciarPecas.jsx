@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { atualizarEstoque, listarPecas, mudarSituacaoPeca, primeiroErro } from "../database/db";
 import { useSessao } from "../context/useSessao";
 import { formatarPreco } from "../utils/formatarPreco";
@@ -184,6 +184,9 @@ const GerenciarPecas = () => {
 
         <Link to="/pecas/nova" className="botao botao--destaque">
           Cadastrar peça
+        </Link>
+        <Link to="/admin/importar" className="botao botao--secundario">
+          Importar do fornecedor
         </Link>
       </div>
 

@@ -99,7 +99,7 @@ npm run preview    # abre em http://localhost:4173
 
 **O que precisa de internet:** a busca do endereço pelo CEP (ViaCEP), mas sem ela dá para preencher o endereço à mão; e o vídeo do carrossel, que sem internet mostra só a capa.
 
-**Ícones:** o desenho fica em `public/icone.svg`. Os PNGs (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`) e o `favicon.ico` foram gerados a partir dele com o [@vite-pwa/assets-generator](https://vite-pwa-org.netlify.app/assets-generator/) (preset `minimal-2023`, com fundo azul-marinho `#0b2545` no ícone maskable e no da Apple). Se o desenho mudar, é preciso gerar os PNGs de novo.
+**Ícones:** o desenho fica em `public/icone.svg`. Os PNGs (`pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`) e o `favicon.ico` foram gerados a partir dele com o [@vite-pwa/assets-generator](https://vite-pwa-org.netlify.app/assets-generator/) (preset `minimal-2023`, com fundo azul-marinho `#0a2540` no ícone maskable e no da Apple). Se o desenho mudar, é preciso gerar os PNGs de novo.
 
 ---
 
@@ -108,11 +108,13 @@ npm run preview    # abre em http://localhost:4173
 ```
 src/
 ├── pages/       Páginas (uma por rota)
-├── components/  Pedaços de tela reutilizáveis
+├── componentes/ Pedaços de tela reutilizáveis (com "e", no padrão do consumoAPI)
+├── hooks/       useFetch e useOnline (copiados do consumoAPI, sem mudança) e usePecasAtivas
 ├── context/     Sessão (login) e carrinho, compartilhados por toda a loja
 ├── database/    Acesso ao IndexedDB. Faz o papel do "servidor": confere as regras de novo
 ├── utils/       Regras de negócio em funções puras (sem React), usadas pelas telas e pelo banco
-└── data/        Dados de exemplo gravados na primeira vez (peças, cupons, admins, banners)
+├── services/    Leitura da API externa de peças (catálogo do fornecedor, mockapi.io)
+└── dados/       Dados de exemplo gravados na primeira vez (peças, cupons, admins, banners)
 ```
 
 **Por que as regras ficam em `utils/` e são conferidas duas vezes?** A tela confere para mostrar o erro na hora. O `database/` confere de novo porque a tela pode ser enganada: o carrinho e a sessão ficam no navegador. É o mesmo cuidado que um servidor de verdade teria.
@@ -126,18 +128,18 @@ src/
 | RF01 Cadastro de cliente | `pages/Cadastro.jsx`, `database/usuarios.js`, `utils/validacoes.js` |
 | RF02 Login do cliente e recuperação de senha | `pages/Entrar.jsx`, `pages/EsqueciSenha.jsx`, `pages/RedefinirSenha.jsx` |
 | RF03 Login do administrador | `pages/AdminEntrar.jsx`, `database/usuarios.js` |
-| RF04 Página inicial | `pages/Home.jsx`, `components/Carrossel.jsx`, `components/CampoBusca.jsx`, `components/Menu.jsx`, `components/MenuConta.jsx` |
-| RF05 Catálogo e busca | `pages/Home.jsx`, `components/Filtros.jsx`, `utils/filtrarPecas.js`, `pages/PecaPage.jsx` |
+| RF04 Página inicial | `pages/Inicio.jsx`, `componentes/Carrossel.jsx`, `componentes/CampoBusca.jsx`, `componentes/Menu.jsx`, `componentes/MenuConta.jsx` |
+| RF05 Catálogo e busca | `pages/Catalogo.jsx`, `componentes/Filtros.jsx`, `utils/filtrarPecas.js`, `pages/PecaDetalhe.jsx` |
 | RF06 Carrinho | `context/CarrinhoProvider.jsx`, `pages/Carrinho.jsx`, `utils/regrasCarrinho.js` |
 | RF07 Checkout | `pages/Checkout.jsx`, `database/pedidos.js`, `utils/frete.js` |
-| RF08 Formas de pagamento | `components/PagamentoPedido.jsx`, `database/pagamentos.js`, `utils/gatewaySimulado.js` |
+| RF08 Formas de pagamento | `componentes/PagamentoPedido.jsx`, `database/pagamentos.js`, `utils/gatewaySimulado.js` |
 | RF09 Cupons e vales-presente | `pages/Checkout.jsx`, `database/cupons.js`, `utils/cupons.js` |
 | RF10 Cartões salvos | `pages/MeusCartoes.jsx`, `database/cartoes.js` |
 | RF11 Acompanhamento de pedidos | `pages/MeusPedidos.jsx`, `pages/PedidoPage.jsx` |
-| RF12 Gestão de produtos e estoque | `pages/GerenciarPecas.jsx`, `components/FormPeca.jsx`, `database/db.js` |
+| RF12 Gestão de produtos e estoque | `pages/GerenciarPecas.jsx`, `componentes/FormPeca.jsx`, `database/db.js` |
 | RF13 Gestão de pedidos | `pages/GerenciarPedidos.jsx`, `pages/AdminPedido.jsx`, `database/gestaoPedidos.js` |
-| RF14 Gestão de cupons | `pages/GerenciarCupons.jsx`, `components/FormCupom.jsx` |
-| RF15 Devolução e garantia | `components/DevolucaoPedido.jsx`, `pages/GerenciarDevolucoes.jsx`, `database/devolucoes.js` |
+| RF14 Gestão de cupons | `pages/GerenciarCupons.jsx`, `componentes/FormCupom.jsx` |
+| RF15 Devolução e garantia | `componentes/DevolucaoPedido.jsx`, `pages/GerenciarDevolucoes.jsx`, `database/devolucoes.js` |
 
 | Regra de negócio | Onde está |
 | --- | --- |
@@ -145,7 +147,7 @@ src/
 | RN-02 CPF/CNPJ conferido de novo na primeira compra | `database/pedidos.js` |
 | RN-03 Itens de segurança vendidos em pares | `utils/regrasCarrinho.js`, `database/pedidos.js` |
 | RN-04 Chassi decide quem paga o frete de devolução | `pages/Checkout.jsx`, `database/gestaoPedidos.js`, `utils/devolucoes.js` |
-| RN-05 Aviso da peça do lado oposto | `components/AvisoLadoOposto.jsx`, `database/db.js` (par nos dois sentidos) |
+| RN-05 Aviso da peça do lado oposto | `componentes/AvisoLadoOposto.jsx`, `database/db.js` (par nos dois sentidos) |
 | RN-06 Garantia exige nota fiscal e comprovante de instalação | `utils/devolucoes.js`, `database/devolucoes.js` |
 
 | Requisito não funcional | Como foi atendido |
@@ -156,7 +158,7 @@ src/
 | RNF04 Cartão e LGPD | Só o token do gateway, a bandeira e os 4 últimos números; aceite dos termos registrado no cadastro |
 | RNF08 Falha no pagamento | O pedido continua pendente, os dados ficam preenchidos e o clique duplo é bloqueado |
 | RNF09 Responsivo | De 320 px a 2560 px, sem rolagem horizontal |
-| PWA (instalável e offline) | `vite.config.js`, `public/icone.svg`, `components/FotoPeca.jsx` |
+| PWA (instalável e offline) | `vite.config.js`, `public/icone.svg`, `componentes/FotoPeca.jsx` |
 | RNF10 Acessibilidade | Textos alternativos, teclado, foco visível, avisos para leitor de tela e contraste AA |
 | RNF11 Carrinho sincronizado | Uma mudança feita numa aba aparece na hora nas outras abas do mesmo navegador (`BroadcastChannel` em `context/CarrinhoProvider.jsx`); o carrinho do cliente fica salvo na conta |
 

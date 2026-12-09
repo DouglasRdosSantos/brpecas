@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça DSC-3310: disco de freio ventilado (a borda mostra os canais de ventilação) -->
+  <defs>
+    <radialGradient id="pista" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#e9edf2"/><stop offset="1" stop-color="#8b96a5"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="312" cy="365" rx="150" ry="12" fill="#c9d1db"/>
+  <!-- espessura do disco (lado de trás) e canais de ventilação -->
+  <circle cx="316" cy="190" r="145" fill="#4a5563"/>
+  <g stroke="#1b2430" stroke-width="5">
+    <path d="M349.6 53.7h16M393.2 78.9h16M425.6 117.5h16M442.8 164.8h16M442.8 215.2h16M425.6 262.5h16M393.2 301.1h16M349.6 326.3h16"/>
+  </g>
+  <!-- pista de frenagem -->
+  <circle cx="300" cy="190" r="145" fill="url(#pista)"/>
+  <g fill="none" stroke="#a3adb9" stroke-width="2">
+    <circle cx="300" cy="190" r="128"/><circle cx="300" cy="190" r="110"/><circle cx="300" cy="190" r="92"/>
+  </g>
+  <!-- centro (chapéu), furos dos parafusos da roda e furo do cubo -->
+  <circle cx="300" cy="190" r="72" fill="#6b7687"/>
+  <circle cx="300" cy="190" r="72" fill="none" stroke="#4a5563" stroke-width="4"/>
+  <g fill="#1b2430">
+    <circle cx="300" cy="142" r="9"/><circle cx="345.6" cy="175.2" r="9"/><circle cx="328.2" cy="228.8" r="9"/>
+    <circle cx="271.8" cy="228.8" r="9"/><circle cx="254.4" cy="175.2" r="9"/>
+  </g>
+  <circle cx="300" cy="190" r="26" fill="#e7eef7"/>
+  <circle cx="300" cy="190" r="26" fill="none" stroke="#fb923c" stroke-width="5"/>
+</svg>

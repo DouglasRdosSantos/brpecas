@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça LMP-7060: lâmpada halógena H4 (bulbo, dois filamentos, flange e 3 pinos) -->
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.45" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="362" rx="110" ry="11" fill="#c9d1db"/>
+  <!-- bulbo de vidro com a ponta pintada de preto -->
+  <path d="M268 222 V92 Q268 58 300 58 Q332 58 332 92 V222 Z" fill="#ffffff" stroke="#a3adb9" stroke-width="4"/>
+  <path d="M272 84 Q276 62 300 61 Q324 62 328 84 Z" fill="#1b2430"/>
+  <rect x="276" y="96" width="7" height="110" rx="3" fill="#ffffff" stroke="#e7eef7" stroke-width="2"/>
+  <!-- suportes e filamentos (farol alto e farol baixo) -->
+  <path d="M290 222 V120 M310 222 V160 M300 222 V185" stroke="#8b96a5" stroke-width="3"/>
+  <path d="M288 120 l6 -6 l6 6 l6 -6 l6 6 M292 160 l5 -6 l5 6 l5 -6 l5 6" fill="none" stroke="#fb923c" stroke-width="4" stroke-linejoin="round"/>
+  <!-- flange de metal com as 3 abas de encaixe -->
+  <rect x="220" y="222" width="160" height="18" rx="4" fill="url(#metal)"/>
+  <rect x="206" y="226" width="18" height="10" rx="2" fill="#8b96a5"/>
+  <rect x="376" y="226" width="18" height="10" rx="2" fill="#8b96a5"/>
+  <rect x="252" y="240" width="96" height="48" fill="url(#metal)"/>
+  <!-- conector de plástico e 3 pinos -->
+  <rect x="262" y="288" width="76" height="28" rx="4" fill="#1b2430"/>
+  <g fill="#c9d1db">
+    <rect x="274" y="316" width="10" height="34" rx="2"/><rect x="295" y="316" width="10" height="34" rx="2"/><rect x="316" y="316" width="10" height="34" rx="2"/>
+  </g>
+</svg>

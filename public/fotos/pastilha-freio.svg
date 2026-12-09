@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça PST-4102: jogo de pastilhas de freio (placa de aço + material de atrito) -->
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="310" cy="350" rx="190" ry="12" fill="#c9d1db"/>
+  <!-- pastilha de trás -->
+  <g transform="translate(40 50)">
+    <path d="M140 140 Q290 100 440 140 L430 240 Q290 272 150 240 Z" fill="#1b2430"/>
+    <path d="M165 155 Q290 122 415 155 L408 228 Q290 254 172 228 Z" fill="#5c4d42"/>
+  </g>
+  <!-- pastilha da frente -->
+  <g transform="translate(-10 -10)">
+    <path d="M140 140 Q290 100 440 140 L430 240 Q290 272 150 240 Z" fill="#4a5563"/>
+    <circle cx="160" cy="190" r="9" fill="#e7eef7"/><circle cx="420" cy="190" r="9" fill="#e7eef7"/>
+    <path d="M180 155 Q290 126 400 155 L394 228 Q290 252 186 228 Z" fill="#7a6656"/>
+    <!-- ranhura no meio do material de atrito -->
+    <path d="M290 130 V252" stroke="#4a3f36" stroke-width="6"/>
+    <!-- sensor de desgaste -->
+    <path d="M430 160 q30 -8 36 -40" fill="none" stroke="#fb923c" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

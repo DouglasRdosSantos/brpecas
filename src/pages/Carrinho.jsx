@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import ItemCarrinho from "../components/ItemCarrinho";
-import ResumoCarrinho from "../components/ResumoCarrinho";
-import AvisoLadoOposto from "../components/AvisoLadoOposto";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import EtapasCompra from "../componentes/EtapasCompra";
+import Icone from "../componentes/Icone";
+import ItemCarrinho from "../componentes/ItemCarrinho";
+import ResumoCarrinho from "../componentes/ResumoCarrinho";
+import AvisoLadoOposto from "../componentes/AvisoLadoOposto";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { listarPecas } from "../database/db";
 import { useCarrinho } from "../context/useCarrinho";
 import { podeComprar } from "../utils/regrasCarrinho";
 
+// RF07: carrinho (Tela 4 do protótipo), a 1ª das 5 etapas da compra.
 const Carrinho = () => {
   const {
     itens,
@@ -96,10 +98,14 @@ const Carrinho = () => {
   if (linhas.length === 0) {
     return (
       <>
-        <CabecalhoPagina titulo="Carrinho" />
-        <section className="carrinho-vazio">
-          <p>Seu carrinho está vazio.</p>
-          <Link to="/" className="botao botao--primario">
+        <EtapasCompra atual={1} />
+        <section className="bloco carrinho-vazio">
+          <span className="icone-redondo icone-redondo--azul">
+            <Icone nome="carrinho" tamanho={28} />
+          </span>
+          <h1>Seu carrinho está vazio</h1>
+          <p>Encontre a peça certa para o seu carro no catálogo.</p>
+          <Link to="/catalogo" className="botao botao--primario">
             Ver o catálogo
           </Link>
         </section>
@@ -107,27 +113,27 @@ const Carrinho = () => {
     );
   }
 
+  const unidades = linhas.reduce((soma, linha) => soma + linha.quantidade, 0);
+
   return (
     <>
-      <CabecalhoPagina titulo="Carrinho" subtitulo="Confira as peças antes de finalizar." />
-
-      {/* Mensagem depois de adicionar a peça do lado oposto */}
-      <p className="carrinho__mensagem" role="status">
-        {mensagem}
-      </p>
-
-      {avisosLado.map(({ peca, oposta }) => (
-        <AvisoLadoOposto
-          key={peca.id}
-          nomePeca={peca.nome}
-          ladoOposto={oposta.lado}
-          onAdicionar={() => adicionarOposta(oposta)}
-          onRecusar={() => recusarLadoOposto(peca.id)}
-        />
-      ))}
+      <EtapasCompra atual={1} />
 
       <div className="carrinho">
-        <div>
+        <section className="bloco carrinho__itens" aria-labelledby="titulo-carrinho">
+          <div className="carrinho__topo">
+            <div>
+              <h1 id="titulo-carrinho">Meu carrinho</h1>
+              <p className="carrinho__conta">
+                {linhas.length} {linhas.length === 1 ? "produto" : "produtos"} · {unidades}{" "}
+                {unidades === 1 ? "unidade" : "unidades"}
+              </p>
+            </div>
+            <button type="button" className="botao-link botao-link--perigo" onClick={limparCarrinho}>
+              <Icone nome="lixeira" tamanho={18} /> Limpar carrinho
+            </button>
+          </div>
+
           <ul className="carrinho__lista">
             {linhas.map((linha) => (
               <ItemCarrinho
@@ -139,21 +145,37 @@ const Carrinho = () => {
             ))}
           </ul>
 
-          <button
-            type="button"
-            className="botao botao--secundario carrinho__limpar"
-            onClick={limparCarrinho}
-          >
-            Limpar carrinho
-          </button>
-        </div>
+          {/* Mensagem depois de adicionar a peça do lado oposto */}
+          <p className="carrinho__mensagem" role="status">
+            {mensagem}
+          </p>
+
+          {/* RN-05: oferece a peça do outro lado */}
+          {avisosLado.map(({ peca, oposta }) => (
+            <AvisoLadoOposto
+              key={peca.id}
+              peca={peca}
+              pecaOposta={oposta}
+              onAdicionar={() => adicionarOposta(oposta)}
+              onRecusar={() => recusarLadoOposto(peca.id)}
+            />
+          ))}
+
+          {/* RNF11: o carrinho é o mesmo em todas as abas e, logado, em qualquer aparelho */}
+          <p className="carrinho__salvo">
+            <Icone nome="atualizar" tamanho={16} /> Carrinho salvo: igual em todas as abas e, com a
+            conta, em qualquer dispositivo ou navegador.
+          </p>
+        </section>
 
         <ResumoCarrinho itens={linhas}>
-          <p className="campo__dica">O frete é calculado na próxima etapa.</p>
           {/* Quem não entrou vai para o login e volta para cá depois (RF07) */}
-          <Link to="/checkout" className="botao botao--destaque resumo__botao">
-            Finalizar compra
+          <Link to="/checkout" className="botao botao--primario botao--grande botao--largo">
+            Continuar para identificação
           </Link>
+          <p className="resumo__seguro">
+            <Icone nome="cadeado" tamanho={16} /> Ambiente seguro · dados protegidos pela LGPD
+          </p>
         </ResumoCarrinho>
       </div>
     </>

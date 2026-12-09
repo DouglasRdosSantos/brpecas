@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { listarTodosPedidos } from "../database/gestaoPedidos";
 import { STATUS } from "../database/pagamentos";
 import { useSessao } from "../context/useSessao";

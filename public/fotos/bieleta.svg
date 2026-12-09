@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça BLT-1150: bieleta da barra estabilizadora (haste com um pivô em cada ponta) -->
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.45" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+    <linearGradient id="pino" x1="0" x2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.45" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="345" rx="200" ry="12" fill="#c9d1db"/>
+  <g transform="rotate(-12 300 200)">
+    <!-- pino rosqueado e porca da ponta esquerda (para cima) -->
+    <rect x="152" y="96" width="16" height="82" fill="url(#pino)"/>
+    <path d="M152 104h16M152 112h16M152 120h16" stroke="#6b7687" stroke-width="2"/>
+    <path d="M140 128 H180 L186 138 L180 148 H140 L134 138 Z" fill="#4a5563"/>
+    <!-- pino rosqueado e porca da ponta direita (para baixo) -->
+    <rect x="432" y="222" width="16" height="82" fill="url(#pino)"/>
+    <path d="M432 280h16M432 288h16M432 296h16" stroke="#6b7687" stroke-width="2"/>
+    <path d="M420 252 H460 L466 262 L460 272 H420 L414 262 Z" fill="#4a5563"/>
+    <!-- haste -->
+    <rect x="170" y="191" width="260" height="18" rx="9" fill="url(#metal)"/>
+    <!-- pivôs (coifas de borracha) -->
+    <circle cx="160" cy="200" r="32" fill="#1b2430"/>
+    <circle cx="160" cy="200" r="16" fill="#4a5563"/>
+    <circle cx="440" cy="200" r="32" fill="#1b2430"/>
+    <circle cx="440" cy="200" r="16" fill="#4a5563"/>
+    <!-- anéis laranja de vedação -->
+    <circle cx="160" cy="200" r="32" fill="none" stroke="#fb923c" stroke-width="5"/>
+    <circle cx="440" cy="200" r="32" fill="none" stroke="#fb923c" stroke-width="5"/>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { desbloquearAdmin, verificarEmail } from "../database/usuarios";
 
 // Páginas abertas pelos links dos e-mails que só fazem UMA ação:

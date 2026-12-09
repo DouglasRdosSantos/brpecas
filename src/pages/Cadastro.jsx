@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import CampoTexto from "../components/CampoTexto";
-import CampoSenha from "../components/CampoSenha";
-import MensagemErro from "../components/MensagemErro";
+import LayoutConta from "../componentes/LayoutConta";
+import CampoTexto from "../componentes/CampoTexto";
+import CampoSenha from "../componentes/CampoSenha";
+import MensagemErro from "../componentes/MensagemErro";
 import { cadastrarCliente, reenviarVerificacao } from "../database/usuarios";
 import { TAMANHO_MINIMO_SENHA, regrasSenha, validarCadastro } from "../utils/validacoes";
 
@@ -127,8 +127,7 @@ const Cadastro = () => {
   const temErros = Object.keys(erros).length > 0;
 
   return (
-    <>
-      <CabecalhoPagina titulo="Criar conta" subtitulo="Cadastre-se para comprar na BR Peças." />
+    <LayoutConta titulo="Criar conta" subtitulo="Cadastre-se para comprar na BR Peças.">
 
       <form className="form-conta" onSubmit={enviar} noValidate>
         {temErros && (
@@ -277,7 +276,7 @@ const Cadastro = () => {
           Já tem conta? <Link to="/entrar">Entrar</Link>
         </p>
       </form>
-    </>
+    </LayoutConta>
   );
 };
 

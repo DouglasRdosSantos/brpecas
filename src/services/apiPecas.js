@@ -6,7 +6,7 @@
 // A URL fica no arquivo .env da raiz do projeto (não vai no código):
 //   VITE_API_PECAS_URL=https://<id-do-projeto>.mockapi.io/api/v1/pecas
 
-const URL_API = import.meta.env.VITE_API_PECAS_URL;
+export const URL_API = import.meta.env.VITE_API_PECAS_URL;
 
 // Converte para número. Vazio, null ou texto que não é número viram null.
 const paraNumero = (valor) => {
@@ -16,8 +16,8 @@ const paraNumero = (valor) => {
 };
 
 // O mockapi.io devolve o id como texto ("1") e pode trazer campos a mais (ex.: createdAt).
-// Aqui a peça fica EXATAMENTE no formato que o banco usa (o mesmo do data/pecasExemplo.js).
-const arrumarPeca = (peca) => ({
+// Aqui a peça fica EXATAMENTE no formato que o banco usa (o mesmo do dados/pecasExemplo.js).
+export const arrumarPeca = (peca) => ({
   id: paraNumero(peca.id),
   codigo: String(peca.codigo ?? "").trim(),
   nome: String(peca.nome ?? "").trim(),
@@ -43,7 +43,7 @@ const arrumarPeca = (peca) => ({
 
 // Devolve a lista de peças do fornecedor, já no formato do banco.
 // Devolve null se não der para usar a API: URL não configurada, sem internet, API fora do ar
-// ou resposta estranha. Nesse caso, quem chamou usa as peças de exemplo (data/pecasExemplo.js).
+// ou resposta estranha. Nesse caso, quem chamou usa as peças de exemplo (dados/pecasExemplo.js).
 export const buscarPecasFornecedor = async () => {
   if (!URL_API) {
     console.warn("API de peças: VITE_API_PECAS_URL não configurada no .env. Usando as peças de exemplo.");

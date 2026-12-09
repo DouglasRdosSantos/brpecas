@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Variáveis de ambiente (URL da API do fornecedor). Nunca vão para o GitHub.
+.env

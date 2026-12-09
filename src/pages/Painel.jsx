@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import { useSessao } from "../context/useSessao";
 
 // Página inicial do administrador (para onde ele vai depois do login, RF03)
@@ -21,6 +21,12 @@ const Painel = () => {
           <Link to="/admin/pecas" className="painel__atalho">
             <strong>Gerenciar peças</strong>
             <span>Buscar, editar, inativar peças e atualizar o estoque.</span>
+          </Link>
+        </li>
+        <li>
+          <Link to="/admin/importar" className="painel__atalho">
+            <strong>Importar do fornecedor</strong>
+            <span>Trazer para a loja as peças novas do catálogo do fornecedor (API).</span>
           </Link>
         </li>
         <li>

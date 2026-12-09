@@ -1,25 +1,56 @@
 /* =========================================================
-   BR Peças - estilos globais
-   Cores: azul-marinho e cinza (credibilidade) + laranja (destaque).
-   Todas as combinações de texto/fundo têm contraste de pelo menos 4,5:1.
+   BRPeças - estilos globais
+   Padrão visual do protótipo das telas (BRPecas_Apresentacao_Telas):
+   - azul-marinho #0A2540: cabeçalho e base;
+   - azul #1D4ED8: ações (botões e links);
+   - verde #059669: o que é verificado ou compatível;
+   - âmbar #F59E0B: só para alertas.
+   Textos sobre fundo claro usam tons mais escuros dessas cores (verde #047857,
+   âmbar #B45309) para ter contraste de pelo menos 4,5:1 (WCAG AA, RNF10).
    ========================================================= */
 
 /* ---------- 1. Variáveis (cores e medidas reaproveitadas) ---------- */
 :root {
-  --azul-marinho: #0b2545;
-  --azul: #13315c;
-  --azul-claro: #e7eef7;
-  --cinza-fundo: #f3f5f8;
-  --cinza-borda: #c9d1db;
-  --cinza-texto: #4a5563;
-  --texto: #1b2430;
+  /* Azul-marinho e azul (base e ações) */
+  --azul-marinho: #0a2540;
+  --azul: #1d4ed8; /* texto branco = 6,7:1 */
+  --azul-escuro: #1e40af; /* hover */
+  --azul-claro: #eff6ff; /* fundo de avisos e opções marcadas */
+  --azul-borda: #bfdbfe;
+  --azul-suave: #93c5fd; /* foco e detalhes sobre o azul-marinho */
+
+  /* Verde: verificado, compatível, em estoque */
+  --verde: #059669; /* ícones, bolinhas e bordas */
+  --verde-texto: #047857; /* texto no branco = 5,5:1 */
+  --verde-claro: #ecfdf5;
+  --verde-borda: #a7f3d0;
+  --verde-logo: #34d399; /* "Peças" do logo, sobre o azul-marinho */
+
+  /* Âmbar: alertas (item de segurança, últimas unidades, pendente) */
+  --ambar: #f59e0b;
+  --ambar-texto: #b45309; /* texto no branco = 5:1 */
+  --ambar-claro: #fffbeb;
+  --ambar-borda: #fde68a;
+
+  /* Vermelho: erros, sem estoque, cancelado, remover */
+  --vermelho: #b91c1c;
+  --vermelho-claro: #fef2f2;
+  --vermelho-borda: #fecaca;
+
+  /* Neutros */
+  --texto: #0f172a;
+  --cinza-texto: #475569; /* texto de apoio (7,6:1 no branco) */
+  --cinza-claro: #64748b; /* rótulos pequenos (4,8:1 no branco) */
+  --cinza-borda: #e2e8f0;
+  --cinza-campo: #7b8794; /* borda de campo de formulário (3,6:1) */
+  --cinza-fundo: #f5f7fa;
+  --cinza-foto: #f1f5f9; /* fundo atrás das fotos das peças */
   --branco: #ffffff;
-  --laranja: #c2410c;        /* botões de destaque (texto branco = 5,2:1) */
-  --laranja-escuro: #9a3412; /* hover do laranja */
-  --laranja-claro: #fb923c;  /* detalhes sobre o azul-marinho (7:1) */
-  --vermelho: #b42318;
-  --raio: 8px;
-  --sombra: 0 2px 8px rgba(11, 37, 69, 0.08);
+
+  --raio: 10px;
+  --raio-grande: 14px;
+  --sombra: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.08);
+  --sombra-alta: 0 12px 32px rgba(10, 37, 64, 0.18);
 }
 
 /* ---------- 2. Base ---------- */
@@ -33,7 +64,9 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Inter se estiver instalada no computador; senão, a fonte do sistema.
+     Não baixamos fonte da internet: o app continua igual sem conexão (PWA). */
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--texto);
@@ -47,25 +80,41 @@ img {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   line-height: 1.2;
-  color: var(--azul-marinho);
+  color: var(--texto);
   /* quebra palavras muito longas em telas de 320px */
   overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 800;
 }
 
 a {
   color: var(--azul);
 }
 
+a:hover {
+  color: var(--azul-escuro);
+}
+
 /* Foco visível para quem navega pelo teclado (Tab) */
 :focus-visible {
-  outline: 3px solid var(--laranja);
+  outline: 3px solid var(--azul);
   outline-offset: 2px;
+}
+
+/* O <main> recebe foco pelo link "Pular para o conteúdo": sem contorno nele */
+main:focus {
+  outline: none;
+}
+
+/* Ícones em SVG (Icone.jsx): não encolhem dentro de botões e textos */
+.icone {
+  flex-shrink: 0;
 }
 
 /* Texto escondido na tela, mas lido pelo leitor de tela */
@@ -102,12 +151,23 @@ a {
   padding-bottom: 2.5rem;
 }
 
+/* Telas de conta: a moldura (LayoutConta) vai de ponta a ponta */
+.conteudo--conta {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.conteudo--conta > .caixa-centro {
+  margin: 2rem auto;
+}
+
 /* Link "Pular para o conteúdo": só aparece quando recebe foco */
 .pular-link {
   position: absolute;
   left: 1rem;
   top: -100px;
-  z-index: 10;
+  z-index: 30;
   padding: 0.5rem 1rem;
   background: var(--branco);
   color: var(--azul-marinho);
@@ -119,49 +179,117 @@ a {
   top: 1rem;
 }
 
+/* Cartão branco: o "bloco" que aparece em todas as telas do protótipo */
+.bloco {
+  padding: 1.25rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  box-shadow: var(--sombra);
+}
+
+/* Ícone dentro de um círculo colorido (garantia, chassi, rastreio...) */
+.icone-redondo {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.icone-redondo--verde {
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.icone-redondo--azul {
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+.icone-redondo--alerta {
+  background: var(--ambar-claro);
+  color: var(--ambar-texto);
+}
+
 /* ---------- 3. Botões ---------- */
 .botao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
   min-height: 44px; /* tamanho bom para tocar com o dedo */
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 1.1rem;
   border: 2px solid transparent;
   border-radius: var(--raio);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   text-align: center;
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
-.botao--primario {
+/* Ação principal: azul (no protótipo não há botão laranja) */
+.botao--primario,
+.botao--destaque {
   background: var(--azul);
   color: var(--branco);
 }
 
-.botao--primario:hover {
-  background: var(--azul-marinho);
+.botao--primario:hover,
+.botao--destaque:hover {
+  background: var(--azul-escuro);
+  color: var(--branco);
 }
 
+/* Ação secundária: branco com borda cinza */
 .botao--secundario {
+  background: var(--branco);
+  color: var(--texto);
+  border-color: #cbd5e1;
+}
+
+.botao--secundario:hover {
+  background: var(--cinza-foto);
+  color: var(--texto);
+}
+
+/* Contorno azul: "Criar conta grátis", "Aplicar cupom", "Copiar"... */
+.botao--contorno {
   background: var(--branco);
   color: var(--azul);
   border-color: var(--azul);
 }
 
-.botao--secundario:hover {
+.botao--contorno:hover {
   background: var(--azul-claro);
+  color: var(--azul-escuro);
 }
 
-.botao--destaque {
-  background: var(--laranja);
+/* Verde: "Copiar código Pix" */
+.botao--sucesso {
+  background: var(--verde-texto);
   color: var(--branco);
 }
 
-.botao--destaque:hover {
-  background: var(--laranja-escuro);
+.botao--sucesso:hover {
+  background: #065f46;
+  color: var(--branco);
+}
+
+/* Branco sobre o azul-marinho (página inicial) */
+.botao--claro {
+  background: var(--branco);
+  color: var(--azul-marinho);
+}
+
+.botao--claro:hover {
+  background: var(--azul-claro);
+  color: var(--azul-marinho);
 }
 
 .botao--perigo {
@@ -171,121 +299,300 @@ a {
 }
 
 .botao--perigo:hover {
-  background: #fdecea;
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+.botao--grande {
+  min-height: 52px;
+  padding: 0.75rem 1.5rem;
+  font-size: 1.05rem;
+}
+
+.botao--largo {
+  width: 100%;
 }
 
 .botao:disabled {
   background: var(--cinza-borda);
-  color: var(--texto);
+  border-color: var(--cinza-borda);
+  color: var(--cinza-texto);
   cursor: not-allowed;
 }
 
-/* ---------- 4. Menu ---------- */
-.menu {
-  background: var(--azul-marinho);
-  color: var(--branco);
-}
-
-/* Sobre o azul-marinho, o foco laranja-escuro ficaria fraco: usamos o claro */
-.menu :focus-visible,
-.rodape :focus-visible {
-  outline-color: var(--laranja-claro);
-}
-
-.menu__conteudo {
-  display: flex;
-  flex-wrap: wrap; /* em telas pequenas os links descem para a linha de baixo */
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
-}
-
-.menu__logo {
-  color: var(--branco);
-  font-size: 1.5rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.menu__logo span {
-  color: var(--laranja-claro);
-}
-
-/* RF04: menu responsivo.
-   No celular (padrão): botão "Menu" e links escondidos, um embaixo do outro quando abre.
-   A partir de 768px: o botão some e os links ficam sempre na mesma linha. */
-.menu__botao {
+/* Botão com cara de link: "Limpar", "Limpar carrinho", "Remover cupom" */
+.botao-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   min-height: 44px;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid #8fa3bf;
-  border-radius: var(--raio);
-  background: transparent;
-  color: var(--branco);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--azul);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
-.menu__nav {
-  display: none;
-  width: 100%; /* no celular, a lista ocupa uma linha inteira embaixo do logo */
+.botao-link:hover {
+  color: var(--azul-escuro);
+  text-decoration: underline;
 }
 
-.menu__nav--aberto {
-  display: block;
+.botao-link--perigo {
+  color: var(--vermelho);
 }
 
-.menu__lista {
+.botao-link--perigo:hover {
+  color: #991b1b;
+}
+
+/* Botão só com ícone (a lixeira do carrinho) */
+.botao-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--cinza-texto);
+  cursor: pointer;
+}
+
+.botao-icone--perigo:hover {
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+/* ---------- 4. Cabeçalho (Menu) ---------- */
+.topo__barra {
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+/* Sobre o azul-marinho, o foco azul ficaria fraco: usamos o azul-suave */
+.topo__barra :focus-visible,
+.rodape :focus-visible,
+.inicio__destaque :focus-visible,
+.conta-layout__painel :focus-visible {
+  outline-color: var(--azul-suave);
+}
+
+/* Celular: logo e ações na 1ª linha, busca na 2ª.
+   A partir de 900px: logo | busca larga | conta e carrinho, numa linha só. */
+.topo__linha {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "logo acoes"
+    "busca busca";
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.topo__linha > .logo {
+  grid-area: logo;
+}
+
+.topo__linha > .busca {
+  grid-area: busca;
+}
+
+.topo__acoes {
+  grid-area: acoes;
+  justify-self: end;
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-@media (min-width: 768px) {
-  .menu__botao {
-    display: none;
-  }
-
-  .menu__nav {
-    display: block;
-    width: auto;
-  }
-
-  .menu__lista {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+@media (min-width: 900px) {
+  .topo__linha {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "logo busca acoes";
   }
 }
 
-.menu__lista a {
+/* Cabeçalho simples (login, entrega e pagamento) */
+.topo__linha:has(.topo__seguro) {
+  grid-template-areas: "logo acoes";
+  grid-template-columns: auto 1fr;
+}
+
+.topo__seguro {
+  grid-area: acoes;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--raio);
-  color: var(--branco);
-  text-decoration: none;
+  margin: 0;
+  color: var(--azul-borda);
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
-.menu__lista a:hover {
-  background: var(--azul);
+/* Logo: selo verde "BR" + "BR" branco e "Peças" verde */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--branco);
+  text-decoration: none;
 }
 
-/* Classe colocada automaticamente pelo NavLink na página atual */
-.menu__lista a.active {
-  background: var(--azul);
-  box-shadow: inset 0 -3px 0 var(--laranja-claro);
+.logo:hover {
+  color: var(--branco);
+}
+
+.logo__selo {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio);
+  background: var(--verde);
+  color: var(--branco);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo__nome {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo__nome span {
+  color: var(--verde-logo);
+}
+
+/* Busca do cabeçalho: campo branco largo com a lupa à esquerda (RF04) */
+.busca__campo {
+  position: relative; /* a lista de sugestões se posiciona em relação a ele */
+}
+
+.busca__campo input {
+  min-height: 48px;
+  padding-left: 3rem;
+  border: 2px solid transparent;
+  border-radius: var(--raio);
+}
+
+.busca__campo input:focus-visible {
+  outline: 3px solid var(--azul-suave);
+  outline-offset: 2px;
+}
+
+.busca__botao {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--cinza-claro);
+  cursor: pointer;
+}
+
+.busca__botao:hover {
+  color: var(--azul);
+}
+
+/* RF04: autocompletar. A lista de sugestões "flutua" logo abaixo do campo */
+.busca__sugestoes {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 25;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  background: var(--branco);
+  box-shadow: var(--sombra-alta);
+  color: var(--texto);
+}
+
+.busca__sugestao {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: calc(var(--raio) - 3px);
+  cursor: pointer;
+}
+
+/* A sugestão marcada (pelas setas ou pelo mouse) fica destacada */
+.busca__sugestao[aria-selected="true"] {
+  background: var(--azul-claro);
+  box-shadow: inset 3px 0 0 var(--azul);
+}
+
+.busca__sugestao-nome {
+  font-weight: 600;
+}
+
+.busca__sugestao-info {
+  color: var(--cinza-texto);
+  font-size: 0.875rem;
+}
+
+/* Conta: avatar laranja + "Olá, Douglas / Minha conta" */
+.conta {
+  position: relative; /* a lista de atalhos se posiciona em relação a ele */
+}
+
+.conta__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--branco);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.conta__botao:hover,
+.conta__botao[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--branco);
+}
+
+.conta__textos {
+  display: none; /* no celular de 320px aparece só o avatar */
+  line-height: 1.25;
+}
+
+@media (min-width: 560px) {
+  .conta__textos {
+    display: grid;
+  }
+}
+
+.conta__ola {
+  color: var(--azul-borda);
+  font-size: 0.8rem;
+}
+
+.conta__acao {
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 /* Foto de quem está logado num círculo; sem foto, a inicial do nome (RF04) */
@@ -294,12 +601,13 @@ a {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
+  width: 2.5rem;
+  height: 2.5rem;
   overflow: hidden; /* a foto quadrada fica recortada no círculo */
   border-radius: 50%;
-  background: var(--laranja-claro);
+  background: var(--ambar);
   color: var(--azul-marinho);
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
@@ -309,117 +617,197 @@ a {
   object-fit: cover;
 }
 
+.avatar--visitante {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--branco);
+}
+
 .avatar--grande {
   width: 6rem;
   height: 6rem;
   font-size: 2.5rem;
 }
 
-/* Botão da conta: foto + "Olá, Nome" + setinha */
-.conta {
-  position: relative; /* a lista de atalhos se posiciona em relação a ele */
-}
-
-.conta__botao {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid #8fa3bf;
-  border-radius: var(--raio);
-  background: transparent;
-  color: var(--branco);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.conta__botao:hover,
-.conta__botao[aria-expanded="true"] {
-  background: var(--azul);
-}
-
-/* Atalhos: no celular aparecem dentro do menu, logo abaixo do botão */
+/* Atalhos da conta: caixa branca que "cai" do botão */
 .conta__atalhos {
-  margin: 0.25rem 0 0;
-  padding: 0 0 0 1rem;
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 25;
+  min-width: 15rem;
+  margin: 0;
+  padding: 0.4rem;
   list-style: none;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  background: var(--branco);
+  box-shadow: var(--sombra-alta);
 }
 
+.conta__atalhos a,
 .conta__sair {
+  display: flex;
+  align-items: center;
+  width: 100%;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 0;
-  border-radius: var(--raio);
+  border-radius: calc(var(--raio) - 3px);
   background: transparent;
-  color: var(--branco);
+  color: var(--texto);
   font: inherit;
   font-weight: 600;
+  text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
+.conta__atalhos a:hover,
 .conta__sair:hover {
-  background: var(--azul);
+  background: var(--azul-claro);
+  color: var(--azul);
 }
 
-/* No computador: os atalhos viram uma caixa branca que "cai" do botão */
-@media (min-width: 768px) {
-  .conta__atalhos {
-    position: absolute;
-    top: calc(100% + 0.35rem);
-    right: 0;
-    z-index: 20; /* fica por cima do conteúdo da página */
-    min-width: 15rem;
-    padding: 0.5rem;
-    border-radius: var(--raio);
-    background: var(--branco);
-    box-shadow: 0 8px 24px rgba(11, 37, 69, 0.25);
-  }
-
-  .menu .conta__atalhos a,
-  .conta__sair {
-    display: flex;
-    width: 100%;
-    color: var(--texto);
-    text-align: left;
-  }
-
-  .menu .conta__atalhos a:hover,
-  .conta__sair:hover {
-    background: var(--azul-claro);
-  }
-
-  /* Na caixa branca, o foco laranja-claro do menu ficaria fraco */
-  .menu .conta__atalhos :focus-visible {
-    outline-color: var(--azul);
-  }
+/* Dentro da caixa branca, o foco volta a ser azul */
+.topo__barra .conta__atalhos :focus-visible {
+  outline-color: var(--azul);
 }
 
-/* Página Minha conta */
-.conta-pagina__foto {
+.conta__sair {
+  color: var(--vermelho);
+}
+
+/* Carrinho com o número de itens num selo verde */
+.topo__carrinho {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--raio);
+  color: var(--branco);
+}
+
+.topo__carrinho:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--branco);
+}
+
+.topo__badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--verde-logo);
+  color: var(--azul-marinho);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.35rem;
+  text-align: center;
+}
+
+/* Barra branca das categorias */
+.categorias {
+  background: var(--branco);
+  border-bottom: 1px solid var(--cinza-borda);
+}
+
+.categorias__linha {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 1rem;
 }
 
-.badge {
-  min-width: 1.5rem;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--laranja-claro);
-  color: var(--azul-marinho);
+/* No celular a lista rola para o lado (só ela, nunca a página inteira) */
+.categorias__lista {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.categorias__lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.85rem;
+  border-bottom: 3px solid transparent;
+  color: #334155;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.categorias__lista a:hover {
+  color: var(--azul);
+}
+
+.categorias__lista a[aria-current="page"] {
+  border-bottom-color: var(--azul);
+  color: var(--azul);
+}
+
+.categorias__atalho {
+  display: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  color: var(--verde-texto);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.categorias__atalho:hover {
+  color: #065f46;
+}
+
+@media (min-width: 768px) {
+  .categorias__atalho {
+    display: inline-flex;
+  }
+}
+
+/* Faixa verde-clara com as garantias da loja */
+.faixa-confianca {
+  background: var(--verde-claro);
+  border-bottom: 1px solid var(--verde-borda);
+}
+
+.faixa-confianca__lista {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin: 0 auto;
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+  list-style: none;
+}
+
+.faixa-confianca__lista li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #065f46;
   font-size: 0.875rem;
-  font-weight: 800;
-  text-align: center;
+  font-weight: 600;
+}
+
+.faixa-confianca__lista .icone {
+  color: var(--verde);
 }
 
 /* ---------- 5. Rodapé ---------- */
 .rodape {
   background: var(--azul-marinho);
-  color: #dbe4ef;
-  padding: 1.5rem 0;
+  color: var(--azul-borda);
   font-size: 0.9rem;
 }
 
@@ -427,32 +815,51 @@ a {
   margin: 0.25rem 0;
 }
 
-.rodape__loja {
-  color: var(--branco);
-  font-weight: 800;
-  font-size: 1.1rem;
+.rodape__linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-top: 2rem;
+  padding-bottom: 1.5rem;
+}
+
+.rodape__marca {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
 }
 
 .rodape__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0 2rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rodape a {
+.rodape a:not(.logo) {
   display: inline-block;
-  padding: 0.5rem 0; /* área de clique maior, sem mudar o visual */
+  padding: 0.4rem 0; /* área de clique maior, sem mudar o visual */
   color: var(--branco);
+  text-decoration: none;
+}
+
+.rodape a:not(.logo):hover {
+  text-decoration: underline;
+}
+
+.rodape__creditos {
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.85rem;
 }
 
 /* ---------- 6. Cabeçalho da página ---------- */
 .cabecalho-pagina {
   margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 3px solid var(--laranja);
 }
 
 .cabecalho-pagina h1 {
@@ -462,14 +869,46 @@ a {
 .cabecalho-pagina__subtitulo {
   margin: 0;
   color: var(--cinza-texto);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
-/* ---------- 7. Campos de formulário (usados em busca, filtros e FormPeca) ---------- */
+/* Trilha de navegação ("breadcrumb"): Início › Catálogo › Freios */
+.trilha ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.trilha li + li::before {
+  content: "›";
+  margin-right: 0.35rem;
+  color: var(--cinza-claro);
+}
+
+.trilha a {
+  color: var(--cinza-texto);
+  text-decoration: none;
+}
+
+.trilha a:hover {
+  color: var(--azul);
+  text-decoration: underline;
+}
+
+.trilha [aria-current="page"] {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+/* ---------- 7. Campos de formulário ---------- */
 .campo {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
   min-width: 0; /* deixa o campo encolher dentro do grid */
 }
 
@@ -484,16 +923,31 @@ select,
 textarea {
   width: 100%;
   min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #7b8794; /* borda com contraste de 3:1 */
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--cinza-campo); /* borda com contraste de 3:1 */
   border-radius: var(--raio);
   background: var(--branco);
   color: var(--texto);
   font: inherit;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--cinza-claro);
+}
+
 textarea {
   resize: vertical;
+}
+
+/* Caixa de marcar e botão de rádio no tamanho certo, na cor das ações */
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: auto;
+  padding: 0;
+  accent-color: var(--azul);
 }
 
 /* Campo com erro fica com a borda vermelha */
@@ -508,6 +962,64 @@ textarea {
   font-weight: 600;
 }
 
+.campo__dica {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--cinza-texto);
+}
+
+.campo__sucesso {
+  margin: 0;
+  color: var(--verde-texto);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Rótulo e um link na mesma linha ("Senha" ... "Esqueci minha senha") */
+.campo__rotulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.campo__rotulo-linha a {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Campo com ícone dentro (envelope, cadeado, etiqueta...) */
+.campo__caixa {
+  position: relative;
+}
+
+.campo__caixa--icone input {
+  padding-left: 2.75rem;
+}
+
+.campo__icone {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  color: var(--cinza-claro);
+  transform: translateY(-50%);
+  pointer-events: none; /* o clique passa para o campo */
+}
+
+/* Campo com o "✓" verde à direita (chassi válido) */
+.campo__caixa--check input {
+  padding-right: 2.75rem;
+}
+
+.campo__ok {
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  color: var(--verde);
+  transform: translateY(-50%);
+}
+
 fieldset {
   margin: 0;
   border: 1px solid var(--cinza-borda);
@@ -515,77 +1027,24 @@ fieldset {
   min-width: 0; /* corrige o fieldset que não encolhia em telas pequenas */
 }
 
-/* ---------- 8. Catálogo: busca e filtros ---------- */
-.catalogo__barra {
-  display: grid;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  background: var(--branco);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.busca {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.busca__linha {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.busca__linha input {
-  flex: 1;
-  min-width: 0;
-}
-
-/* RF04: autocompletar. A lista de sugestões "flutua" logo abaixo do campo */
-.busca__campo {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.busca__sugestoes {
-  position: absolute;
-  top: calc(100% + 0.25rem);
-  left: 0;
-  right: 0;
-  z-index: 15;
+/* Tirar as setinhas do campo de número (quantidade no carrinho) */
+.quantidade__campo::-webkit-inner-spin-button,
+.quantidade__campo::-webkit-outer-spin-button {
   margin: 0;
-  padding: 0.25rem;
-  list-style: none;
-  border: 1px solid var(--cinza-borda);
-  border-radius: var(--raio);
-  background: var(--branco);
-  box-shadow: 0 8px 24px rgba(11, 37, 69, 0.18);
+  -webkit-appearance: none;
 }
 
-.busca__sugestao {
-  display: grid;
-  gap: 0.1rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: calc(var(--raio) - 2px);
-  cursor: pointer;
+.quantidade__campo {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
-/* A sugestão marcada (pelas setas ou pelo mouse) fica destacada */
-.busca__sugestao[aria-selected="true"] {
-  background: var(--azul-claro);
-  box-shadow: inset 3px 0 0 var(--laranja);
-}
-
-.busca__sugestao-nome {
-  font-weight: 600;
-}
-
-.busca__sugestao-info {
-  color: var(--cinza-texto);
-  font-size: 0.875rem;
-}
+/* =========================================================
+   Estilos que já existiam e continuam valendo: carrossel, Minha conta,
+   tabelas, formulário de peça, formulários de conta, e-mails, painel do
+   administrador, endereço, cupons, devolução, cartões salvos e estados.
+   As cores antigas foram trocadas pelas variáveis da paleta do protótipo.
+   ========================================================= */
 
 /* ---------- 8b. Carrossel de banners (RF04) ---------- */
 .carrossel {
@@ -597,9 +1056,9 @@ fieldset {
   box-shadow: var(--sombra);
 }
 
-/* Sobre o azul-marinho, o foco laranja-claro aparece melhor */
+/* Sobre o azul-marinho, o foco azul-suave aparece melhor */
 .carrossel :focus-visible {
-  outline-color: var(--laranja-claro);
+  outline-color: var(--azul-suave);
 }
 
 /* Todos os banners ficam na MESMA célula do grid, um em cima do outro.
@@ -639,7 +1098,7 @@ fieldset {
 
 .carrossel__texto p {
   margin: 0;
-  color: #dbe4ef;
+  color: var(--azul-borda);
 }
 
 .carrossel__texto .botao {
@@ -676,7 +1135,7 @@ fieldset {
   min-width: 44px;
   min-height: 44px;
   padding: 0.25rem 0.75rem;
-  border: 1px solid #8fa3bf;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: var(--raio);
   background: transparent;
   color: var(--branco);
@@ -711,8 +1170,8 @@ fieldset {
 }
 
 .carrossel__ponto[aria-current="true"]::before {
-  background: var(--laranja-claro);
-  border-color: var(--laranja-claro);
+  background: var(--azul-suave);
+  border-color: var(--azul-suave);
 }
 
 @media (min-width: 768px) {
@@ -726,234 +1185,23 @@ fieldset {
   }
 }
 
-.filtros {
-  display: grid;
-  /* min(100%, 180px) evita que a coluna fique maior que a tela de 320px */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 1rem;
-  padding: 1rem;
-}
-
-/* Os dois grupos de filtros (veículo e peça) um embaixo do outro */
-.filtros-grupo {
-  display: grid;
-  gap: 1rem;
-}
-
-.filtros__limpar {
-  justify-self: start; /* o botão fica do tamanho do texto, não da linha toda */
-}
-
-/* Linha acima da grade: "12 peças encontradas" + "Ordenar por" */
-.catalogo__topo {
+/* Página Minha conta */
+.conta-pagina__foto {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.catalogo__contagem {
-  margin: 0;
-  font-weight: 600;
-  color: var(--cinza-texto);
-  scroll-margin-top: 1rem; /* ao receber foco, não fica colado no topo da tela */
-}
-
-.catalogo__ordem {
-  width: min(100%, 220px);
-}
-
-/* Paginação */
-.paginacao {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
+  gap: 1rem;
 }
 
-.paginacao__lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.paginacao__numero {
-  min-width: 44px; /* área de toque confortável no celular */
-}
-
-/* ---------- 9. Grade e cartões de peça ---------- */
-.grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 1.25rem;
-}
-
-.grade-vazia {
-  padding: 2rem;
-  text-align: center;
-  background: var(--branco);
-  border-radius: var(--raio);
-  color: var(--cinza-texto);
-  font-size: 1.1rem;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  background: var(--branco);
-  border: 1px solid var(--cinza-borda);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-  overflow: hidden;
-}
-
-.card__foto {
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  background: var(--azul-claro);
-}
-
-.card__corpo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  flex: 1;
-  padding: 1rem;
-}
-
-.card__nome {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.card__marca {
-  margin: 0;
-  color: var(--cinza-texto);
-}
-
-.card__preco {
-  margin: 0 0 0.5rem;
-  margin-top: auto; /* empurra o preço e os botões para o fim do cartão */
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: var(--azul-marinho);
-}
-
-.card__acoes {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.card__acoes .botao {
-  flex: 1;
-}
-
-/* ---------- 10. Selos ---------- */
-.selos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.selo {
-  padding: 0.15rem 0.6rem;
+.badge {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.selo--par {
-  background: #fff1e6;
-  color: var(--laranja-escuro);
-}
-
-.selo--sem-estoque {
-  background: #fdecea;
-  color: #8a1c12;
-}
-
-.selo--lado {
-  background: var(--azul-claro);
+  background: var(--azul-suave);
   color: var(--azul-marinho);
-  text-transform: capitalize;
-}
-
-/* RF12: peça inativa (cinza: "fora do jogo") */
-.selo--inativa {
-  background: #e5e7eb;
-  color: #374151;
-}
-
-/* ---------- 11. Página de detalhe ---------- */
-.detalhe {
-  display: grid;
-  gap: 1.5rem;
-  padding: 1rem;
-  background: var(--branco);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.detalhe__foto {
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: var(--raio);
-}
-
-.detalhe__info h1 {
-  margin: 0.5rem 0;
-}
-
-.detalhe__preco {
-  margin: 0;
-  font-size: 2rem;
+  font-size: 0.875rem;
   font-weight: 800;
-  color: var(--azul-marinho);
-}
-
-/* Lista de dados em duas colunas: "Código | AMT-1020" */
-.detalhe__dados {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
-  margin: 1rem 0;
-}
-
-.detalhe__dados dt {
-  font-weight: 700;
-}
-
-.detalhe__dados dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.detalhe__botoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-/* A partir de 768px: foto à esquerda e dados à direita */
-@media (min-width: 768px) {
-  .detalhe {
-    grid-template-columns: 1fr 1fr;
-    padding: 1.5rem;
-  }
-
-  .detalhe__compat {
-    grid-column: 1 / -1; /* a tabela ocupa as duas colunas */
-  }
+  text-align: center;
 }
 
 /* ---------- 12. Tabela de compatibilidade ---------- */
@@ -1009,8 +1257,8 @@ fieldset {
   margin: 0;
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--vermelho);
-  background: #fdecea;
-  color: #8a1c12;
+  background: var(--vermelho-claro);
+  color: #991b1b;
   font-weight: 600;
 }
 
@@ -1066,208 +1314,6 @@ fieldset {
 @media (min-width: 768px) {
   .form-peca {
     padding: 1.5rem;
-  }
-}
-
-/* ---------- 14. Carrinho ---------- */
-.carrinho {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.carrinho__lista {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item-carrinho {
-  display: flex;
-  flex-wrap: wrap; /* em telas pequenas as partes descem uma embaixo da outra */
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  background: var(--branco);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.item-carrinho__foto {
-  width: 96px;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: var(--raio);
-}
-
-.item-carrinho__info {
-  flex: 1 1 180px;
-  min-width: 0;
-}
-
-.item-carrinho__nome {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.item-carrinho__preco {
-  margin: 0.25rem 0 0;
-  color: var(--cinza-texto);
-}
-
-.item-carrinho__quantidade {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.item-carrinho__subtotal {
-  margin: 0;
-  min-width: 150px;
-}
-
-.contador {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.contador input {
-  width: 4.5rem;
-  text-align: center;
-}
-
-.contador__botao {
-  width: 44px;
-  padding: 0;
-  font-size: 1.25rem;
-}
-
-.resumo {
-  padding: 1.25rem;
-  background: var(--branco);
-  border-top: 4px solid var(--laranja);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.resumo h2 {
-  margin-top: 0;
-  font-size: 1.25rem;
-}
-
-.resumo__total {
-  font-size: 1.4rem;
-  color: var(--azul-marinho);
-}
-
-/* A partir de 900px: itens à esquerda e resumo à direita */
-@media (min-width: 900px) {
-  .carrinho {
-    grid-template-columns: 1fr 320px;
-  }
-}
-
-/* ---------- 15. Aviso do lado oposto ---------- */
-.aviso {
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  border-left: 5px solid var(--laranja);
-  border-radius: var(--raio);
-  background: #fff7ed;
-}
-
-.aviso__texto {
-  margin: 0 0 0.75rem;
-  font-weight: 600;
-}
-
-.aviso__botoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* ---------- 15b. Carrinho funcionando: regras, mensagens e notificação ---------- */
-.item-carrinho__regra {
-  margin: 0.25rem 0 0;
-  font-size: 0.9rem;
-  color: var(--cinza-texto);
-}
-
-/* Mensagens que começam vazias (role="status") não ocupam espaço até ter texto */
-.item-carrinho__dica,
-.carrinho__mensagem {
-  margin: 0;
-  max-width: 16rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--laranja-escuro);
-}
-
-.carrinho__mensagem {
-  max-width: none;
-  color: var(--azul);
-}
-
-.carrinho__mensagem:not(:empty) {
-  margin-bottom: 1rem;
-}
-
-.carrinho__limpar {
-  margin-top: 1rem;
-}
-
-.carrinho-vazio {
-  padding: 2rem 1rem;
-  text-align: center;
-}
-
-.detalhe__no-carrinho {
-  font-weight: 600;
-  color: var(--azul);
-}
-
-/* Notificação fixa no canto da tela, depois de clicar em "Adicionar" */
-.notificacao {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  left: 1rem; /* no celular ocupa a largura toda (com margem) */
-  z-index: 10;
-  padding: 1rem;
-  border-left: 5px solid var(--azul);
-  border-radius: var(--raio);
-  background: var(--branco);
-  box-shadow: 0 6px 24px rgba(11, 37, 69, 0.25);
-}
-
-.notificacao--erro {
-  border-left-color: var(--vermelho);
-}
-
-.notificacao__texto {
-  margin: 0 0 0.75rem;
-  font-weight: 600;
-}
-
-/* O aviso do lado oposto dentro da notificação não precisa da margem de baixo */
-.notificacao .aviso {
-  margin-bottom: 0.75rem;
-}
-
-.notificacao__botoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (min-width: 768px) {
-  .notificacao {
-    left: auto;
-    width: 26rem;
   }
 }
 
@@ -1344,7 +1390,7 @@ fieldset {
   align-items: center;
   justify-content: center;
   width: 48px;
-  border: 1px solid #7b8794;
+  border: 1px solid var(--cinza-campo);
   border-left: none;
   border-radius: 0 var(--raio) var(--raio) 0;
   background: var(--azul-claro);
@@ -1374,7 +1420,7 @@ fieldset {
 }
 
 .regras-senha__ok {
-  color: #146c2e; /* verde com contraste de 6:1 no branco */
+  color: var(--verde-texto); /* verde com contraste de 6:1 no branco */
   font-weight: 600;
 }
 
@@ -1478,7 +1524,7 @@ fieldset {
   gap: 0.25rem;
   height: 100%;
   padding: 1.25rem;
-  border-top: 4px solid var(--laranja);
+  border-top: 4px solid var(--azul);
   border-radius: var(--raio);
   background: var(--branco);
   box-shadow: var(--sombra);
@@ -1516,7 +1562,7 @@ fieldset {
 .gerenciar__aviso {
   min-height: 1.5rem; /* reserva o espaço: a tabela não "pula" quando o aviso aparece */
   margin: 0 0 0.5rem;
-  color: #146c2e;
+  color: var(--verde-texto);
   font-weight: 600;
 }
 
@@ -1566,41 +1612,6 @@ fieldset {
 
 .texto-longo li {
   margin-bottom: 0.5rem;
-}
-
-/* ---------- 15d. Checkout e pedido (RF07) ---------- */
-.checkout {
-  display: grid;
-  gap: 1.5rem;
-  align-items: start;
-}
-
-.checkout__etapas {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.checkout__secao {
-  display: grid;
-  gap: 1rem;
-  justify-items: start;
-  padding: 1.25rem;
-  background: var(--branco);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.checkout__secao h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.checkout__secao > * {
-  width: 100%;
-}
-
-.checkout__secao > .botao {
-  width: auto;
 }
 
 /* Lista de opções (endereços, fretes): cada uma num cartão clicável */
@@ -1680,8 +1691,8 @@ fieldset {
 
 .resumo__alerta {
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid var(--laranja);
-  background: #fff7ed;
+  border-left: 4px solid var(--azul);
+  background: var(--ambar-claro);
   font-size: 0.9rem;
 }
 
@@ -1735,11 +1746,11 @@ fieldset {
 }
 
 .pedido__mensagem--sucesso {
-  color: #146c2e;
+  color: var(--verde-texto);
 }
 
 .pedido__mensagem--pendente {
-  color: var(--laranja-escuro);
+  color: var(--ambar-texto);
 }
 
 .pedido__mensagem--cancelado {
@@ -1781,18 +1792,18 @@ fieldset {
 }
 
 .selo--status {
-  background: #fff7ed;
-  color: var(--laranja-escuro);
+  background: var(--ambar-claro);
+  color: var(--ambar-texto);
 }
 
 .selo--sucesso {
-  background: #e7f6ec;
-  color: #146c2e;
+  background: var(--verde-claro);
+  color: var(--verde-texto);
 }
 
 .selo--cancelado {
-  background: #fdecea;
-  color: #8a1c12;
+  background: var(--vermelho-claro);
+  color: #991b1b;
 }
 
 /* RF13: pedido em andamento (Pago, Em separação, Enviado) */
@@ -1826,9 +1837,9 @@ fieldset {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-left: 4px solid #146c2e;
+  border-left: 4px solid var(--verde-texto);
   border-radius: var(--raio);
-  background: #e7f6ec;
+  background: var(--verde-claro);
 }
 
 .cupom-aplicado p {
@@ -1837,7 +1848,7 @@ fieldset {
 
 /* Valor do desconto no resumo, em verde */
 .resumo__desconto {
-  color: #146c2e;
+  color: var(--verde-texto);
   font-weight: 700;
 }
 
@@ -2107,8 +2118,8 @@ fieldset {
 }
 
 .selo--vencido {
-  background: #fdecea;
-  color: #8a1c12;
+  background: var(--vermelho-claro);
+  color: #991b1b;
 }
 
 /* O título recebe o foco pelo código: sem contorno de foco nele */
@@ -2130,7 +2141,7 @@ fieldset {
   width: 28px;
   height: 28px;
   border: 4px solid var(--cinza-borda);
-  border-top-color: var(--laranja);
+  border-top-color: var(--azul);
   border-radius: 50%;
   animation: girar 0.8s linear infinite;
 }
@@ -2145,8 +2156,8 @@ fieldset {
   padding: 1rem;
   border-left: 5px solid var(--vermelho);
   border-radius: var(--raio);
-  background: #fdecea;
-  color: #8a1c12;
+  background: var(--vermelho-claro);
+  color: #991b1b;
 }
 
 .mensagem-erro p {
@@ -2167,5 +2178,2160 @@ fieldset {
   /* Carrossel: troca de banner sem o efeito de "fade" */
   .carrossel__slide {
     transition: none;
+  }
+}
+
+/* =========================================================
+   Telas da loja no padrão do protótipo.
+   Ficam depois dos estilos antigos de propósito: quando a mesma classe
+   aparece nos dois, vale esta (a regra que vem por último ganha).
+   ========================================================= */
+
+/* ---------- 17. Página inicial (Inicio) ---------- */
+.inicio__destaque {
+  position: relative;
+  margin-bottom: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  overflow: hidden;
+  border-radius: var(--raio-grande);
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+.inicio__destaque h1 {
+  max-width: 36rem;
+  margin: 0 0 0.75rem;
+  color: var(--branco);
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.inicio__destaque h1 span {
+  color: var(--verde-logo);
+}
+
+.inicio__texto {
+  max-width: 36rem;
+  margin: 0 0 1.5rem;
+  color: var(--azul-borda);
+  font-size: 1.1rem;
+}
+
+.inicio__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.inicio__secao {
+  margin-bottom: 2rem;
+}
+
+.inicio__secao h2 {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+}
+
+.inicio__categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inicio__categoria {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* área de toque confortável */
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--texto);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--sombra);
+}
+
+.inicio__categoria:hover {
+  border-color: var(--azul);
+  color: var(--azul);
+}
+
+.inicio__ver-todas {
+  margin-top: 1.5rem;
+  text-align: center;
+}
+
+/* No carrossel, o botão do banner fica branco sobre o azul-marinho */
+.carrossel__texto .botao {
+  background: var(--branco);
+  color: var(--azul-marinho);
+}
+
+.carrossel__texto .botao:hover {
+  background: var(--azul-claro);
+}
+
+/* ---------- 18. Catálogo (Tela 1) ---------- */
+.catalogo {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .catalogo {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+/* Cartão de filtros à esquerda */
+.filtros {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  box-shadow: var(--sombra);
+}
+
+@media (min-width: 900px) {
+  .filtros {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.filtros__topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filtros__topo h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* "float" deixa a legenda dentro da caixa (o padrão do navegador a põe em cima da borda) */
+.filtros__veiculo legend,
+.filtros__grupo legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.filtros__veiculo legend + *,
+.filtros__grupo legend + * {
+  clear: both;
+}
+
+.filtros__veiculo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--azul-borda);
+  border-radius: var(--raio);
+  background: var(--azul-claro);
+}
+
+.filtros__veiculo-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--azul-marinho);
+  font-weight: 700;
+}
+
+.filtros__veiculo label {
+  font-size: 0.85rem;
+}
+
+.filtros__grupo {
+  display: grid;
+  gap: 0.15rem;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--cinza-borda);
+  border-radius: 0;
+}
+
+.filtros__titulo {
+  font-weight: 700;
+}
+
+.filtros__opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 36px;
+}
+
+.filtros__opcao label {
+  flex: 1;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.filtros__conta {
+  min-width: 1.75rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--cinza-foto);
+  color: var(--cinza-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.filtros__vazio {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.filtros__preco {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.filtros__preco .campo {
+  flex: 1;
+}
+
+.filtros__preco label {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.filtros__ate {
+  padding-bottom: 0.6rem;
+  color: var(--cinza-claro);
+}
+
+/* Título, contagem e "Ordenar" acima da grade */
+.catalogo__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.catalogo__topo h1 {
+  margin: 0 0 0.25rem;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+}
+
+.catalogo__contagem {
+  margin: 0;
+  color: var(--cinza-texto);
+  scroll-margin-top: 1rem; /* ao receber foco, não fica colado no topo da tela */
+}
+
+.catalogo__contagem:focus {
+  outline: none;
+}
+
+.catalogo__ordem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.catalogo__ordem label {
+  color: var(--cinza-texto);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.catalogo__ordem select {
+  width: auto;
+  min-width: 11rem;
+}
+
+/* Paginação */
+.paginacao {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.paginacao__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paginacao__numero {
+  min-width: 44px; /* área de toque confortável no celular */
+}
+
+/* ---------- 19. Grade e cartão de peça ---------- */
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 1.25rem;
+}
+
+.grade-vazia {
+  padding: 2.5rem 1rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  color: var(--cinza-texto);
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.card {
+  position: relative; /* o link do nome se estica por cima do cartão inteiro */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  box-shadow: var(--sombra);
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.card:hover {
+  border-color: var(--azul-borda);
+  box-shadow: var(--sombra-alta);
+}
+
+/* Área cinza da foto, com os selos por cima */
+.card__imagem {
+  position: relative;
+  margin: 0.75rem 0.75rem 0;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--raio);
+  background: var(--cinza-foto);
+}
+
+.card__foto {
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  object-fit: contain;
+}
+
+.card__compativel {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+}
+
+.card__imagem .selos {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+}
+
+.card__corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+/* "BOSCH ........ Cód. PST-1020" */
+.card__linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.card__marca {
+  margin: 0;
+  color: var(--azul);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card__codigo {
+  color: var(--cinza-claro);
+}
+
+.card__nome {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.card__link {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.card__link:hover {
+  color: var(--azul);
+}
+
+/* Estica a área de clique do link por cima do cartão todo */
+.card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* Empurra o preço, o estoque e o botão para o fim do cartão */
+.card__preco-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.card__preco {
+  margin: 0;
+  color: var(--texto);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+/* Os botões ficam por cima do link esticado (senão o clique abriria a peça) */
+.card__botao {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.5rem;
+}
+
+/* Situação do estoque com a bolinha colorida */
+.estoque {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.estoque::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.estoque--ok {
+  color: var(--verde-texto);
+}
+
+.estoque--pouco {
+  color: var(--ambar-texto);
+}
+
+.estoque--sem {
+  color: var(--vermelho);
+}
+
+/* ---------- 20. Selos ---------- */
+.selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.selo--compativel {
+  border-color: var(--verde-borda);
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.selo--par {
+  border-color: var(--ambar-borda);
+  background: var(--ambar-claro);
+  color: var(--ambar-texto);
+}
+
+.selo--lado {
+  border-color: var(--azul-borda);
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+.selo--sem-estoque,
+.selo--vencido {
+  border-color: var(--vermelho-borda);
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+/* RF12: peça inativa (cinza: "fora do jogo") */
+.selo--inativa {
+  border-color: #cbd5e1;
+  background: var(--cinza-foto);
+  color: #334155;
+}
+
+/* Situação do pedido: âmbar pendente, azul em andamento, verde entregue, vermelho cancelado */
+.selo--status {
+  border-color: var(--cinza-borda);
+  background: var(--cinza-foto);
+  color: #334155;
+}
+
+.selo--pendente {
+  border-color: var(--ambar-borda);
+  background: var(--ambar-claro);
+  color: var(--ambar-texto);
+}
+
+.selo--andamento {
+  border-color: var(--azul-borda);
+  background: var(--azul-claro);
+  color: var(--azul);
+}
+
+.selo--sucesso {
+  border-color: var(--verde-borda);
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.selo--cancelado {
+  border-color: var(--vermelho-borda);
+  background: var(--vermelho-claro);
+  color: var(--vermelho);
+}
+
+/* ---------- 21. Avisos coloridos (alerta, informação, sucesso, neutro, erro) ---------- */
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  background: #f8fafc;
+  color: var(--texto);
+}
+
+.aviso p {
+  margin: 0;
+}
+
+.aviso > .icone {
+  margin-top: 0.1rem;
+}
+
+.aviso--alerta {
+  border-color: var(--ambar-borda);
+  background: var(--ambar-claro);
+}
+
+.aviso--alerta > .icone {
+  color: var(--ambar-texto);
+}
+
+.aviso--info {
+  border-color: var(--azul-borda);
+  background: var(--azul-claro);
+}
+
+.aviso--info > .icone {
+  color: var(--azul);
+}
+
+.aviso--sucesso {
+  border-color: var(--verde-borda);
+  background: var(--verde-claro);
+}
+
+.aviso--sucesso > .icone {
+  color: var(--verde-texto);
+}
+
+.aviso--neutro > .icone {
+  color: var(--cinza-texto);
+}
+
+.aviso--erro {
+  border-color: var(--vermelho-borda);
+  background: var(--vermelho-claro);
+}
+
+.aviso--erro > .icone {
+  color: var(--vermelho);
+}
+
+.aviso__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* RN-05: oferta da peça do outro lado */
+.aviso-lado__corpo {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.aviso-lado__oposta {
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+/* ---------- 22. Página da peça (Tela 2) ---------- */
+.detalhe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.detalhe__trilha {
+  grid-column: 1 / -1;
+}
+
+.detalhe__trilha ol {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .detalhe {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 2rem;
+  }
+
+  .detalhe__coluna {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.detalhe__coluna {
+  display: grid;
+  gap: 1rem;
+}
+
+.detalhe__galeria {
+  padding: 1rem;
+}
+
+.detalhe__imagem {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--raio);
+  background: var(--cinza-foto);
+}
+
+.detalhe__foto {
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem;
+  object-fit: contain;
+}
+
+.detalhe__imagem .selos {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+}
+
+.detalhe__garantia {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.detalhe__garantia p {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.detalhe__garantia .detalhe__garantia-titulo {
+  margin-bottom: 0.25rem;
+  color: var(--texto);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.detalhe__info {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.detalhe__info h1 {
+  margin: 0;
+}
+
+.detalhe__descricao {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 1.05rem;
+}
+
+.detalhe__preco {
+  margin: 0;
+  color: var(--texto);
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.detalhe__preco-info {
+  color: var(--cinza-texto);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.detalhe__no-carrinho {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.detalhe__compat h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+/* Seletor de quantidade (− 2 +) e o botão de adicionar */
+.compra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.compra__botao {
+  flex: 1 1 15rem;
+}
+
+.quantidade {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--raio);
+  background: var(--branco);
+}
+
+.quantidade__botao {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 50px;
+  border: 0;
+  background: var(--branco);
+  color: var(--azul-marinho);
+  cursor: pointer;
+}
+
+.quantidade__botao:hover:not(:disabled) {
+  background: var(--cinza-foto);
+}
+
+.quantidade__botao:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.quantidade__valor {
+  min-width: 3rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Versão menor, na linha do carrinho (o número é um campo editável) */
+.quantidade--pequena .quantidade__botao {
+  width: 40px;
+  height: 40px;
+}
+
+.quantidade__campo {
+  width: 3.25rem;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.quantidade__campo[aria-invalid="true"] {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--vermelho);
+}
+
+/* Tabela "leve" (veículos compatíveis): cabeçalho cinza em maiúsculas */
+.tabela--leve th {
+  background: transparent;
+  color: var(--cinza-claro);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tabela--leve tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.tabela--leve tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- 23. Etapas da compra (Carrinho › ... › Confirmação) ---------- */
+.etapas {
+  margin-bottom: 1.5rem;
+}
+
+.etapas ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapas__item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.etapas__item:last-child {
+  flex: 0 0 auto;
+}
+
+/* A linha que liga uma etapa à próxima */
+.etapas__item:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  min-width: 0.75rem;
+  height: 2px;
+  margin: 0 0.5rem 0 0.25rem;
+  background: #cbd5e1;
+}
+
+.etapas__item--feita:not(:last-child)::after {
+  background: var(--verde);
+}
+
+.etapas__numero {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: var(--branco);
+  color: var(--cinza-texto);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.etapas__item--feita .etapas__numero {
+  border-color: var(--verde);
+  background: var(--verde);
+  color: var(--branco);
+}
+
+.etapas__item--atual .etapas__numero {
+  border-color: var(--azul);
+  background: var(--azul);
+  color: var(--branco);
+}
+
+.etapas__nome {
+  color: var(--cinza-texto);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etapas__item--feita .etapas__nome {
+  color: var(--verde-texto);
+}
+
+.etapas__item--atual .etapas__nome {
+  color: var(--texto);
+}
+
+/* No celular, só o nome da etapa atual aparece (os outros ficam para o leitor de tela) */
+@media (max-width: 699px) {
+  /* A etapa atual fica do tamanho do nome; as linhas das outras encolhem */
+  .etapas__item--atual {
+    flex: 0 0 auto;
+  }
+
+  .etapas__item:not(.etapas__item--atual) .etapas__nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+}
+
+/* ---------- 24. Carrinho (Tela 4) ---------- */
+.carrinho {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .carrinho {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .carrinho .resumo {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.carrinho__itens {
+  padding: 0;
+  overflow: hidden;
+}
+
+.carrinho__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--cinza-borda);
+}
+
+.carrinho__topo h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.carrinho__conta {
+  margin: 0.25rem 0 0;
+  color: var(--cinza-texto);
+}
+
+.carrinho__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-carrinho {
+  display: flex;
+  flex-wrap: wrap; /* em telas pequenas as partes descem uma embaixo da outra */
+  align-items: center;
+  gap: 1rem 1.25rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--cinza-borda);
+}
+
+.item-carrinho__foto {
+  width: 88px;
+  aspect-ratio: 1 / 1;
+  padding: 0.5rem;
+  border-radius: var(--raio);
+  background: var(--cinza-foto);
+  object-fit: contain;
+}
+
+.item-carrinho__info {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 0.3rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.item-carrinho__nome {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.item-carrinho__nome a {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.item-carrinho__nome a:hover {
+  color: var(--azul);
+  text-decoration: underline;
+}
+
+.item-carrinho__sub {
+  margin: 0;
+  color: var(--cinza-claro);
+  font-size: 0.85rem;
+}
+
+.item-carrinho__unitario,
+.item-carrinho__subtotal {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 6rem;
+  text-align: right;
+}
+
+.item-carrinho__subtotal strong {
+  font-size: 1.1rem;
+}
+
+.item-carrinho__rotulo {
+  color: var(--cinza-claro);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.item-carrinho__quantidade {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+
+.item-carrinho__maximo {
+  margin: 0;
+  color: var(--cinza-claro);
+  font-size: 0.75rem;
+}
+
+/* Mensagens que começam vazias (role="status") não ocupam espaço até ter texto */
+.item-carrinho__dica {
+  max-width: 14rem;
+  margin: 0;
+  color: var(--ambar-texto);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.item-carrinho__dica:empty {
+  display: none;
+}
+
+.carrinho__mensagem {
+  margin: 0;
+  padding: 0 1.25rem;
+  color: var(--azul);
+  font-weight: 600;
+}
+
+.carrinho__mensagem:not(:empty) {
+  padding-top: 1rem;
+}
+
+.carrinho__itens > .aviso-lado {
+  margin: 1rem 1.25rem 0;
+}
+
+.carrinho__salvo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 1.25rem 0 0;
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid var(--cinza-borda);
+  background: #f8fafc;
+  color: var(--cinza-texto);
+  font-size: 0.875rem;
+}
+
+.carrinho-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.carrinho-vazio h1,
+.carrinho-vazio p {
+  margin: 0;
+}
+
+/* Resumo do pedido (carrinho, checkout e pagamento) */
+.resumo {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  box-shadow: var(--sombra);
+}
+
+.resumo h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.resumo__itens {
+  margin: 0;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--cinza-borda);
+  font-size: 0.9rem;
+}
+
+.resumo__linhas {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.resumo__linhas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.resumo__linhas dt {
+  color: var(--cinza-texto);
+}
+
+.resumo__linhas dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.resumo__linhas .resumo__total {
+  margin-top: 0.25rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.resumo__linhas .resumo__total dt {
+  color: var(--texto);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.resumo__linhas .resumo__total dd {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.resumo__depois {
+  color: var(--cinza-claro);
+  font-weight: 400 !important;
+  font-style: italic;
+}
+
+.resumo__ok {
+  color: var(--verde-texto);
+}
+
+.resumo__seguro,
+.resumo__nota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.resumo__nota {
+  justify-content: flex-start;
+  color: var(--verde-texto);
+  font-weight: 600;
+  text-align: left;
+}
+
+.resumo__voltar {
+  justify-self: center;
+  margin: 0;
+}
+
+/* Notificação fixa no canto da tela, depois de clicar em "Adicionar" */
+.notificacao {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem; /* no celular ocupa a largura toda (com margem) */
+  z-index: 20;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border: 1px solid var(--cinza-borda);
+  border-top: 4px solid var(--verde);
+  border-radius: var(--raio-grande);
+  background: var(--branco);
+  box-shadow: var(--sombra-alta);
+}
+
+.notificacao--erro {
+  border-top-color: var(--vermelho);
+}
+
+.notificacao__texto {
+  margin: 0;
+  font-weight: 600;
+}
+
+.notificacao__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .notificacao {
+    left: auto;
+    width: 27rem;
+  }
+}
+
+/* ---------- 25. Telas de conta: moldura dividida (Tela 3) ---------- */
+.conta-layout {
+  display: grid;
+  flex: 1;
+}
+
+@media (min-width: 900px) {
+  .conta-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.conta-layout__painel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: clamp(2rem, 5vw, 4rem);
+  overflow: hidden;
+  background: var(--azul-marinho);
+  color: var(--branco);
+}
+
+/* Disco de freio bem apagado no canto do painel */
+.conta-layout__disco {
+  position: absolute;
+  right: -90px;
+  bottom: -90px;
+  width: 380px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 6;
+  pointer-events: none;
+}
+
+.conta-layout__pilula {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--verde-borda);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.inicio__destaque .conta-layout__pilula {
+  margin-bottom: 1rem;
+}
+
+.conta-layout__slogan {
+  position: relative;
+  margin: 0;
+  color: var(--branco);
+  font-size: clamp(1.9rem, 3.5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.conta-layout__slogan span {
+  color: var(--verde-logo);
+}
+
+.conta-layout__texto {
+  position: relative;
+  max-width: 30rem;
+  margin: 0;
+  color: var(--azul-borda);
+  font-size: 1.05rem;
+}
+
+.conta-layout__vantagens {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conta-layout__vantagens li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--azul-borda);
+  font-size: 0.9rem;
+}
+
+.conta-layout__vantagens strong {
+  display: block;
+  color: var(--branco);
+  font-size: 1rem;
+}
+
+.conta-layout__icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--verde-logo);
+}
+
+.conta-layout__lado {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+/* No celular, o formulário vem primeiro; o painel azul fica embaixo */
+@media (max-width: 899px) {
+  .conta-layout__lado {
+    order: -1;
+  }
+}
+
+.conta-layout__cartao {
+  width: min(100%, 30rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.conta-layout__cartao h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.6rem;
+}
+
+.conta-layout__subtitulo {
+  margin: 0 0 1.5rem;
+  color: var(--cinza-texto);
+}
+
+/* Dentro do cartão, o formulário não precisa de outra caixa branca */
+.conta-layout__cartao .form-conta {
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.conta-layout__cartao .form-conta + .form-conta {
+  margin-top: 1rem;
+}
+
+/* "ou" entre duas linhas */
+.divisor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--cinza-claro);
+  font-size: 0.85rem;
+}
+
+.divisor::before,
+.divisor::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--cinza-borda);
+}
+
+.form-conta__nota {
+  color: var(--cinza-claro);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Senha: o botão do olho fica DENTRO do campo, à direita */
+.campo-senha {
+  position: relative;
+  display: block;
+}
+
+.campo-senha input {
+  padding-right: 3rem;
+  border-radius: var(--raio);
+}
+
+.campo-senha__olho {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border: 0;
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--cinza-texto);
+  cursor: pointer;
+}
+
+.campo-senha__olho:hover,
+.campo-senha__olho[aria-pressed="true"] {
+  background: transparent;
+  color: var(--azul);
+}
+
+.form-conta > .botao {
+  justify-self: stretch;
+}
+
+/* ---------- 26. Checkout: entrega (Tela 5) ---------- */
+.checkout {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .checkout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+
+  .checkout .resumo {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.checkout__etapas {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.checkout__titulo {
+  margin: 0;
+}
+
+.checkout__secao {
+  display: grid;
+  gap: 1rem;
+}
+
+.checkout__secao h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* Grupos de opções em "cartões" clicáveis (endereço, frete, forma de pagamento, cartão) */
+.enderecos,
+.metodos,
+.fretes,
+.cartoes-escolha {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.enderecos,
+.metodos {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
+
+.opcao-cartao {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: var(--branco);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.opcao-cartao:hover {
+  border-color: var(--azul-suave);
+}
+
+/* Opção marcada: borda azul e fundo azul-claro */
+.opcao-cartao:has(input:checked) {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  box-shadow: inset 0 0 0 1px var(--azul);
+}
+
+/* O radio está escondido: o foco do teclado aparece no cartão inteiro */
+.opcao-cartao:has(input:focus-visible) {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+.opcao-cartao:has(input:disabled) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.opcao-cartao__icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio);
+  background: var(--cinza-foto);
+  color: var(--azul-marinho);
+}
+
+.opcao-cartao:has(input:checked) .opcao-cartao__icone {
+  background: var(--branco);
+  color: var(--azul);
+}
+
+.opcao-cartao__texto {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.opcao-cartao__texto strong {
+  color: var(--texto);
+  font-size: 1rem;
+}
+
+.opcao-cartao--linha {
+  align-items: center;
+}
+
+.opcao-cartao__valor {
+  margin-left: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* "+ Novo endereço" e "+ Novo cartão": borda tracejada */
+.opcao-cartao--novo {
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 4.5rem;
+  border-style: dashed;
+  border-color: #94a3b8;
+  color: var(--azul);
+  font-weight: 700;
+}
+
+.opcao-cartao--novo:has(input:checked) {
+  border-style: solid;
+}
+
+/* Chassi: o diferencial da loja, em destaque verde */
+.checkout__chassi {
+  border: 2px solid var(--verde-borda);
+}
+
+.checkout__chassi-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.checkout__chassi-topo h2 {
+  margin: 0;
+}
+
+.checkout__chassi-topo .selo {
+  margin-left: auto;
+}
+
+.checkout__chassi input {
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.checkout__chassi-regras {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* Cupom aplicado: aviso verde com o botão "Remover" */
+.cupom-aplicado {
+  flex-wrap: wrap;
+  align-items: center;
+  border-left-width: 1px;
+}
+
+.cupom-aplicado p {
+  flex: 1 1 14rem;
+}
+
+/* ---------- 27. Pagamento: cartão, Pix e boleto (Telas 6 e 7) ---------- */
+.pagamento-topo {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+
+.pagamento-topo__pedido {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.pagamento-topo h1 {
+  margin: 0;
+}
+
+.pagamento {
+  display: grid;
+  gap: 1rem;
+}
+
+/* A legenda ocupa a linha inteira da grade (senão ela vira uma "célula" ao lado dos cartões) */
+.pagamento__legenda,
+.cartoes-escolha > legend {
+  grid-column: 1 / -1;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.pagamento__painel {
+  display: grid;
+  gap: 1rem;
+  justify-items: stretch;
+}
+
+.pagamento__painel > .botao {
+  justify-self: start;
+}
+
+.pagamento__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.pagamento__titulo .selo {
+  margin-left: auto;
+}
+
+.pagamento__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pagamento__nota {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.875rem;
+}
+
+/* Pix: QR Code ao lado dos passos */
+.pix {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@media (min-width: 600px) {
+  .pix {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+}
+
+.qr-code {
+  width: 190px;
+  max-width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--cinza-borda);
+  border-radius: var(--raio);
+  background: var(--branco);
+  fill: var(--texto);
+}
+
+.pix__passos {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.pix__valor {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* Boleto: dados, código de barras e linha digitável */
+.boleto__dados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+  margin: 0;
+}
+
+.boleto__dados dt {
+  color: var(--cinza-claro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.boleto__dados dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.codigo-barras {
+  width: 100%;
+  height: 64px;
+  fill: var(--texto);
+}
+
+/* Marca da bandeira do cartão salvo (desenhada com texto) */
+.bandeira {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 3.5rem;
+  height: 2.25rem;
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--azul-marinho);
+  color: var(--branco);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.form-pagamento > .botao {
+  width: 100%;
+}
+
+/* ---------- 28. Meus pedidos: lista + detalhe (Tela 8) ---------- */
+.meus-pedidos {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .meus-pedidos {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+
+  .meus-pedidos__lista {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.meus-pedidos__lista h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.meus-pedidos__lista ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido-resumo {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--cinza-borda);
+  border-radius: 12px;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.pedido-resumo:hover {
+  border-color: var(--azul-suave);
+  color: var(--texto);
+}
+
+.pedido-resumo--atual {
+  border-color: var(--azul);
+  background: var(--azul-claro);
+  box-shadow: inset 0 0 0 1px var(--azul);
+}
+
+.pedido-resumo__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.pedido-resumo__info {
+  color: var(--cinza-texto);
+  font-size: 0.85rem;
+}
+
+/* Detalhe do pedido */
+.pedido {
+  justify-items: stretch;
+  gap: 1rem;
+}
+
+.pedido__topo {
+  display: grid;
+  gap: 1rem;
+}
+
+.pedido__cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pedido__topo .pedido__data {
+  margin: 0;
+  color: var(--cinza-texto);
+  font-size: 0.9rem;
+}
+
+.pedido__topo h1 {
+  margin: 0.15rem 0 0;
+  font-size: 1.6rem;
+}
+
+.pedido__topo .pedido__mensagem {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pedido__mensagem--sucesso {
+  color: var(--verde-texto);
+}
+
+.pedido__mensagem--pendente {
+  color: var(--ambar-texto);
+}
+
+.pedido__mensagem--cancelado {
+  color: var(--vermelho);
+}
+
+/* Linha do tempo: 5 bolinhas ligadas por uma linha, verdes até a etapa atual */
+.linha-tempo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha-tempo__item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0 0.25rem;
+  text-align: center;
+}
+
+/* A linha que vem da etapa anterior */
+.linha-tempo__item:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(1rem - 1.5px);
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background: var(--cinza-borda);
+}
+
+.linha-tempo__item--feita:not(:first-child)::before {
+  background: var(--verde);
+}
+
+.linha-tempo__bola {
+  position: relative; /* fica por cima da linha */
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid #cbd5e1;
+  border-radius: 50%;
+  background: var(--branco);
+  color: var(--branco);
+}
+
+.linha-tempo__item--feita .linha-tempo__bola {
+  border-color: var(--verde);
+  background: var(--verde);
+}
+
+.linha-tempo__nome {
+  color: var(--cinza-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.linha-tempo__item--feita .linha-tempo__nome {
+  color: var(--texto);
+}
+
+.linha-tempo__data {
+  color: var(--cinza-claro);
+  font-size: 0.75rem;
+}
+
+/* No celular, a linha do tempo fica em pé (uma etapa embaixo da outra) */
+@media (max-width: 599px) {
+  .linha-tempo {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .linha-tempo__item {
+    grid-template-columns: 2rem 1fr auto;
+    align-items: center;
+    justify-items: start;
+    gap: 0.75rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  .linha-tempo__item:not(:first-child)::before {
+    top: auto;
+    right: auto;
+    bottom: 100%;
+    left: calc(1rem - 1.5px);
+    width: 3px;
+    height: 0.75rem;
+  }
+}
+
+/* "Pagar agora" no pedido pendente */
+.pedido__pagar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem;
+  border: 1px solid var(--ambar-borda);
+  border-radius: var(--raio);
+  background: var(--ambar-claro);
+}
+
+.pedido__pagar p {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* Código de rastreio com o botão Copiar */
+.rastreio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--cinza-borda);
+}
+
+.rastreio__rotulo {
+  margin: 0;
+  color: var(--cinza-claro);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rastreio__codigo {
+  margin: 0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.rastreio .botao {
+  margin-left: auto;
+}
+
+/* Entrega, pagamento e valores em três colunas no computador */
+.pedido__info {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 760px) {
+  .pedido__info {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pedido__info p {
+  margin: 0 0 0.35rem;
+}
+
+.pedido__subtitulo {
+  margin: 0 0 0.5rem;
+  color: var(--azul-marinho);
+  font-size: 1rem;
+}
+
+/* Chassi conferido: cartão verde (âmbar quando a compatibilidade falhou) */
+.pedido__chassi {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  border: 2px solid var(--verde-borda);
+}
+
+.pedido__chassi--falhou {
+  border-color: var(--ambar-borda);
+}
+
+.pedido__chassi p {
+  margin: 0;
+}
+
+/* Itens com a foto pequena */
+.pedido__itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido__item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--cinza-borda);
+}
+
+.pedido__item:last-child {
+  border-bottom: 0;
+}
+
+.pedido__item > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.pedido__item p {
+  margin: 0;
+}
+
+.pedido__foto {
+  width: 64px;
+  aspect-ratio: 1 / 1;
+  padding: 0.35rem;
+  border-radius: 8px;
+  background: var(--cinza-foto);
+  object-fit: contain;
+}
+
+.pedido__item-nome {
+  font-weight: 600;
+}
+
+/* ---------- 29. Impressão (botão "Imprimir boleto") ---------- */
+@media print {
+  .topo,
+  .faixa-confianca,
+  .rodape,
+  .etapas,
+  .metodos,
+  .resumo,
+  .pagamento__botoes,
+  .pular-link {
+    display: none !important;
+  }
+
+  body {
+    background: var(--branco);
   }
 }

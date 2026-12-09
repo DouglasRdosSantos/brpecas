@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça FLT-9022: filtro de ar do motor (painel com moldura e papel sanfonado) -->
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="310" cy="335" rx="190" ry="14" fill="#c9d1db"/>
+  <!-- espessura da moldura -->
+  <path d="M140 168 L420 128 L470 268 L190 308 Z" fill="#4a5563"/>
+  <!-- moldura de borracha -->
+  <path d="M140 150 L420 110 L470 250 L190 290 Z" fill="#1b2430"/>
+  <!-- papel do filtro -->
+  <path d="M160 160 L410 125 L452 243 L203 276 Z" fill="#f3f5f8"/>
+  <!-- dobras (sanfona) do papel -->
+  <g stroke-width="5">
+    <path d="M180.8 157.1 L223.8 273.3" stroke="#8b96a5"/>
+    <path d="M201.7 154.2 L244.5 270.5" stroke="#c9d1db"/>
+    <path d="M222.5 151.3 L265.3 267.8" stroke="#8b96a5"/>
+    <path d="M243.3 148.3 L286 265" stroke="#c9d1db"/>
+    <path d="M264.2 145.4 L306.8 262.3" stroke="#8b96a5"/>
+    <path d="M285 142.5 L327.5 259.5" stroke="#c9d1db"/>
+    <path d="M305.8 139.6 L348.3 256.8" stroke="#8b96a5"/>
+    <path d="M326.7 136.7 L369 254" stroke="#c9d1db"/>
+    <path d="M347.5 133.8 L389.8 251.3" stroke="#8b96a5"/>
+    <path d="M368.3 130.8 L410.5 248.5" stroke="#c9d1db"/>
+    <path d="M389.2 127.9 L431.3 245.8" stroke="#8b96a5"/>
+  </g>
+  <!-- etiqueta laranja na moldura -->
+  <path d="M150 166 L178 162 L186 184 L158 188 Z" fill="#fb923c"/>
+</svg>

@@ -1,10 +1,11 @@
 // database/db.js
 import { openDB } from "idb";
-import pecasExemplo from "../data/pecasExemplo";
-import adminInicial, { adminSuporte } from "../data/adminInicial";
+import pecasExemplo from "../dados/pecasExemplo";
+import adminInicial, { adminSuporte } from "../dados/adminInicial";
 import { ERRO_ACESSO, ehAdmin } from "./acesso";
 import { LADO_OPOSTO, validarPeca } from "../utils/validarPeca";
-import gerarCuponsExemplo from "../data/cuponsExemplo";
+import gerarCuponsExemplo from "../dados/cuponsExemplo";
+import { buscarPecasFornecedor } from "../services/apiPecas";
 
 const NOME_BANCO = "br-pecas-db";
 // Versão 1: tabela de peças. Versão 2: tabelas de usuários e de e-mails.
@@ -14,22 +15,21 @@ const NOME_BANCO = "br-pecas-db";
 const VERSAO = 5;
 const TABELA = "pecas";
 
-export const conectarDB = async () => {
-  return await openDB(NOME_BANCO, VERSAO, {
+// Mesmo código com espaços ou letras minúsculas conta como repetido ("amt-1020 " = "AMT-1020")
+const mesmoCodigo = (a, b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
+
+const abrirBanco = () =>
+  openDB(NOME_BANCO, VERSAO, {
     // O upgrade só roda quando o banco é criado (ou quando a VERSAO aumenta).
     // Cada "if" cria só o que ainda não existe.
     upgrade(db, versaoAntiga, versaoNova, transacao) {
+      // A tabela de peças nasce vazia: quem a preenche é o prepararPecas (mais abaixo),
+      // porque o upgrade não pode esperar a resposta da API do fornecedor.
       if (!db.objectStoreNames.contains(TABELA)) {
         db.createObjectStore(TABELA, {
           keyPath: "id",
           autoIncrement: true,
         });
-
-        // Na primeira vez, preenche o banco com as peças de exemplo.
-        // Elas já têm id (1 a 12), então a próxima peça cadastrada recebe o id 13.
-        // Os ids fixos mantêm os pares de lado (par_lado_id) apontando para a peça certa.
-        const tabela = transacao.objectStore(TABELA);
-        pecasExemplo.forEach((peca) => tabela.add(peca));
       }
 
       if (!db.objectStoreNames.contains("usuarios")) {
@@ -67,6 +67,85 @@ export const conectarDB = async () => {
       }
     },
   });
+
+// ---------- Peças iniciais: API do fornecedor (ou as de exemplo) ----------
+
+// Confere a lista que veio da API antes de gravar. As peças entram com o id do fornecedor,
+// e os pares de lado (par_lado_id) apontam para esses ids, então a lista precisa estar
+// certa INTEIRA: se uma peça estiver errada, nenhuma entra e a loja usa as de exemplo.
+// Devolve a mensagem do primeiro problema encontrado, ou null se está tudo certo.
+const problemaNaLista = (pecas) => {
+  if (pecas.length === 0) return "a API não devolveu nenhuma peça";
+
+  const porId = new Map();
+  for (const peca of pecas) {
+    const nome = `peça "${peca.nome || peca.codigo || "sem nome"}"`;
+    if (!Number.isInteger(peca.id) || peca.id < 1) return `${nome} está sem um id válido`;
+    if (porId.has(peca.id)) return `o id ${peca.id} aparece duas vezes`;
+    if (pecas.some((p) => p !== peca && mesmoCodigo(p.codigo, peca.codigo))) {
+      return `o código ${peca.codigo} aparece duas vezes`;
+    }
+
+    const erros = Object.values(validarPeca(peca));
+    if (erros.length > 0) return `${nome}: ${erros[0]}`;
+    porId.set(peca.id, peca);
+  }
+
+  // RN-05: o par de lado tem que existir, ser do lado oposto e apontar de volta
+  for (const peca of pecas) {
+    if (peca.par_lado_id === null) continue;
+    const par = porId.get(peca.par_lado_id);
+    if (!peca.lado) return `peça "${peca.nome}" tem par, mas não tem lado`;
+    if (!par) return `peça "${peca.nome}" aponta para o par ${peca.par_lado_id}, que não existe`;
+    if (par.lado !== LADO_OPOSTO[peca.lado] || par.par_lado_id !== peca.id) {
+      return `peça "${peca.nome}" e o par dela (id ${par.id}) não combinam`;
+    }
+  }
+  return null;
+};
+
+// Na primeira vez que a loja abre, a tabela de peças está vazia (peça nunca é apagada,
+// só inativada, então vazia = banco novo). Aí ela é preenchida com o catálogo do
+// fornecedor (API externa) ou, se a API não responder ou vier errada, com as de exemplo.
+// Nas outras vezes, só confere que já tem peças e não chama a API.
+const prepararPecas = async (db) => {
+  if ((await db.count(TABELA)) > 0) return;
+
+  const doFornecedor = await buscarPecasFornecedor(); // null se a API não deu certo
+  let pecas = pecasExemplo;
+  if (doFornecedor) {
+    const problema = problemaNaLista(doFornecedor);
+    // replace: algumas mensagens do validarPeca já terminam com ponto
+    if (problema) console.warn(`API de peças: ${problema.replace(/\.$/, "")}. Usando as peças de exemplo.`);
+    else pecas = doFornecedor;
+  }
+
+  const transacao = db.transaction(TABELA, "readwrite");
+  // Outra aba pode ter preenchido a tabela enquanto esta esperava a API: confere de novo
+  // DENTRO da transação (o navegador não deixa duas abas gravarem na tabela ao mesmo tempo).
+  if ((await transacao.store.count()) === 0) {
+    // Os ids vêm prontos (1, 2, 3...), então a próxima peça cadastrada pelo admin
+    // recebe o id seguinte ao maior deles.
+    await Promise.all([...pecas.map((peca) => transacao.store.add(peca)), transacao.done]);
+  } else {
+    await transacao.done;
+  }
+};
+
+// Só prepara as peças uma vez por visita (e não a cada consulta ao banco).
+// Se der algum erro, tenta de novo na próxima conexão.
+let pecasProntas = null;
+
+// Todo acesso ao banco passa por aqui. Os outros arquivos (pedidos, devoluções...)
+// leem a tabela de peças direto, então ela precisa estar preenchida antes de qualquer um.
+export const conectarDB = async () => {
+  const db = await abrirBanco();
+  pecasProntas ??= prepararPecas(db).catch((erro) => {
+    console.error("Não foi possível preparar as peças iniciais:", erro);
+    pecasProntas = null;
+  });
+  await pecasProntas;
+  return db;
 };
 
 // O id vem da URL como texto ("5"). Um id que não é número inteiro (ex.: "abc")
@@ -92,9 +171,6 @@ export const listarPecas = async () => {
 };
 
 // ---------- RF12: gravação de peças (só o administrador) ----------
-
-// Mesmo código com espaços ou letras minúsculas conta como repetido ("amt-1020 " = "AMT-1020")
-const mesmoCodigo = (a, b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
 
 // Grava uma peça nova (id null) ou muda uma que já existe. Todas as funções de
 // peça passam por aqui, então as regras valem para cadastro, edição, estoque e inativação.
@@ -176,6 +252,30 @@ const gravarPeca = async (adminId, id, dados) => {
 // CREATE — Cadastrar uma peça. Toda peça nova começa ativa (à venda).
 export const salvarPeca = (adminId, peca) => gravarPeca(adminId, null, peca);
 
+// CREATE — Importar uma peça do catálogo do fornecedor (página ImportarPecas).
+// "catalogo" é a lista inteira do fornecedor. Ela serve para achar o par de lado (RN-05):
+// o fornecedor aponta o par pelo id DELE, e na loja o par é achado pelo CÓDIGO, porque
+// na loja a peça recebe um id novo.
+// Só liga o par se ele já está na loja, é do lado oposto e ainda não tem par. Senão a peça
+// entra sem par e, quando o par for importado, a ligação é feita nos dois sentidos.
+export const importarPecaFornecedor = async (adminId, peca, catalogo) => {
+  const db = await conectarDB();
+  const daLoja = await db.getAll(TABELA);
+
+  const parNoFornecedor = catalogo.find((p) => p.id === peca.par_lado_id);
+  const parNaLoja = parNoFornecedor
+    ? daLoja.find((p) => mesmoCodigo(p.codigo, parNoFornecedor.codigo))
+    : null;
+  const ligarPar =
+    parNaLoja && parNaLoja.par_lado_id === null && parNaLoja.lado === LADO_OPOSTO[peca.lado];
+
+  // O id do fornecedor não vai para o banco: a peça nova recebe o id da loja
+  const dados = { ...peca, par_lado_id: ligarPar ? parNaLoja.id : null };
+  delete dados.id;
+  // O gravarPeca confere tudo de novo (código repetido, campos, par) e é só para admin
+  return salvarPeca(adminId, dados);
+};
+
 // UPDATE — Atualizar uma peça (só os campos que vierem em "dados")
 export const atualizarPeca = (adminId, id, dados) => {
   const chave = converterId(id);
@@ -191,6 +291,57 @@ export const mudarSituacaoPeca = (adminId, id, ativo) => atualizarPeca(adminId, 
 
 // RF12: atualizar só a quantidade em estoque (usado na lista do painel)
 export const atualizarEstoque = (adminId, id, estoque) => atualizarPeca(adminId, id, { estoque });
+
+// ---------- Atualizar o catálogo das peças que a loja já tem (página ImportarPecas) ----------
+
+// Campos do CATÁLOGO: quem cuida deles é o fornecedor. Preço, estoque, situação
+// (ativa/inativa), lado e par NÃO estão aqui: continuam os da loja, porque são
+// decisões do administrador.
+const CAMPOS_DO_CATALOGO = ["nome", "descricao", "foto", "marca", "compatibilidades"];
+
+// UPDATE — Copia os CAMPOS_DO_CATALOGO do fornecedor para as peças que a loja já tem.
+// Serve, por exemplo, para as fotos novas chegarem a quem já tinha as peças no banco.
+// A peça é achada pelo CÓDIGO (o id do fornecedor pode ser de outra peça na loja).
+// Peça que a loja não tem é ignorada: essa entra pelo botão "Importar" de cada peça.
+// "catalogo" é a lista do fornecedor já arrumada (arrumarPeca), como no importarPecaFornecedor.
+// Devolve { ok: true, atualizadas, iguais } ou { ok: false, erro }.
+// Tudo numa transação só: ou todas as peças são atualizadas, ou nada muda.
+export const atualizarCatalogoFornecedor = async (adminId, catalogo) => {
+  const db = await conectarDB();
+  if (!(await ehAdmin(db, adminId))) return { ok: false, erro: ERRO_ACESSO.erro };
+
+  // A mesma conferência das peças iniciais: catálogo com erro não grava nada
+  const problema = problemaNaLista(catalogo);
+  if (problema) {
+    return { ok: false, erro: `O catálogo do fornecedor veio com erro (${problema.replace(/\.$/, "")}). Nada foi atualizado.` };
+  }
+
+  const transacao = db.transaction(TABELA, "readwrite");
+  const tabela = transacao.store;
+  const daLoja = await tabela.getAll();
+  const resumo = { atualizadas: 0, iguais: 0 };
+
+  for (const doFornecedor of catalogo) {
+    const atual = daLoja.find((p) => mesmoCodigo(p.codigo, doFornecedor.codigo));
+    if (!atual) continue; // a loja ainda não tem esta peça
+
+    // JSON.stringify compara também a lista de compatibilidades
+    const mudou = CAMPOS_DO_CATALOGO.some(
+      (campo) => JSON.stringify(atual[campo]) !== JSON.stringify(doFornecedor[campo])
+    );
+    if (!mudou) {
+      resumo.iguais++;
+      continue;
+    }
+    const atualizada = { ...atual };
+    CAMPOS_DO_CATALOGO.forEach((campo) => (atualizada[campo] = doFornecedor[campo]));
+    await tabela.put(atualizada);
+    resumo.atualizadas++;
+  }
+
+  await transacao.done;
+  return { ok: true, ...resumo };
+};
 
 // Primeira mensagem de erro de um resultado (para as telas que mostram uma mensagem só)
 export const primeiroErro = (resultado) => resultado.erro ?? Object.values(resultado.erros ?? {})[0];
