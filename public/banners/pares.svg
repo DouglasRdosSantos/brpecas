@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
   <rect width="600" height="400" fill="#13315c"/>
-  <circle cx="120" cy="330" r="160" fill="#0b2545"/>
+  <circle cx="120" cy="330" r="160" fill="#0a2540"/>
   <!-- dois discos de freio -->
   <g transform="translate(200 200)">
     <circle r="120" fill="#c9d1db"/><circle r="104" fill="#e7eef7"/>
@@ -15,6 +15,6 @@
     <path d="M-60 -95 A112 112 0 0 1 60 -95 L52 -80 A96 96 0 0 0 -52 -80 Z" fill="#c2410c"/>
   </g>
   <!-- selo "x2" -->
-  <circle cx="520" cy="70" r="46" fill="#fb923c"/>
-  <text x="520" y="86" font-family="Arial, sans-serif" font-size="44" font-weight="800" fill="#0b2545" text-anchor="middle">×2</text>
+  <circle cx="520" cy="70" r="46" fill="#f59e0b"/>
+  <text x="520" y="86" font-family="Arial, sans-serif" font-size="44" font-weight="800" fill="#0a2540" text-anchor="middle">×2</text>
 </svg>

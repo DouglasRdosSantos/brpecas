@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
-import NaoEncontrada from "../components/NaoEncontrada";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
+import NaoEncontrada from "../componentes/NaoEncontrada";
 import {
   PROXIMO_STATUS,
   avancarStatus,
@@ -21,7 +21,7 @@ import { formatarPreco } from "../utils/formatarPreco";
 import { descreverPagamento, tipoDoStatus } from "../utils/formatarPedido";
 import { formatarDataHora } from "../utils/formatarData";
 import { textoPrazo } from "../utils/frete";
-import AnaliseSolicitacao from "../components/AnaliseSolicitacao";
+import AnaliseSolicitacao from "../componentes/AnaliseSolicitacao";
 
 // RF13: um pedido visto pelo administrador, com as ações da loja:
 // avançar a situação, informar/corrigir o rastreio, conferir o chassi (RN-04) e cancelar.

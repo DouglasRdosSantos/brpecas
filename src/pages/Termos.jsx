@@ -1,4 +1,4 @@
-import CabecalhoPagina from "../components/CabecalhoPagina";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
 
 // Texto resumido para o projeto. Uma loja de verdade precisa de um texto
 // escrito com orientação jurídica.

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import CamposCartao, { CartoesDeTeste } from "../components/CamposCartao";
-import CampoTexto from "../components/CampoTexto";
-import CartaoSalvo from "../components/CartaoSalvo";
-import Carregando from "../components/Carregando";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import CamposCartao, { CartoesDeTeste } from "../componentes/CamposCartao";
+import CampoTexto from "../componentes/CampoTexto";
+import CartaoSalvo from "../componentes/CartaoSalvo";
+import Carregando from "../componentes/Carregando";
+import MensagemErro from "../componentes/MensagemErro";
 import { alterarCartao, cadastrarCartao, listarCartoes, removerCartao } from "../database/cartoes";
 import { useSessao } from "../context/useSessao";
 import { APELIDO_MAXIMO, MAX_CARTOES, validarApelido, validarDadosCartao } from "../utils/cartao";

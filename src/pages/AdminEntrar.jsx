@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import CampoTexto from "../components/CampoTexto";
-import CampoSenha from "../components/CampoSenha";
-import MensagemErro from "../components/MensagemErro";
+import LayoutConta from "../componentes/LayoutConta";
+import CampoTexto from "../componentes/CampoTexto";
+import CampoSenha from "../componentes/CampoSenha";
+import MensagemErro from "../componentes/MensagemErro";
 import { confirmarCodigoAdmin, entrarAdmin } from "../database/usuarios";
 import { useSessao } from "../context/useSessao";
 
@@ -85,8 +85,7 @@ const AdminEntrar = () => {
   };
 
   return (
-    <>
-      <CabecalhoPagina titulo="Área do administrador" subtitulo="Acesso restrito à equipe da loja." />
+    <LayoutConta titulo="Área do administrador" subtitulo="Acesso restrito à equipe da loja." admin>
 
       {saiuPorInatividade && etapa === "senha" && (
         <p className="aviso-simulacao" role="status">
@@ -156,7 +155,7 @@ const AdminEntrar = () => {
           </div>
         </form>
       )}
-    </>
+    </LayoutConta>
   );
 };
 

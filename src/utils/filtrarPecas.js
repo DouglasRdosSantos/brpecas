@@ -45,6 +45,16 @@ export const combinaVeiculo = (peca, { montadora, modelo, ano }) => {
   });
 };
 
+// Categoria e marca são caixas de marcar (pode escolher várias, como no protótipo).
+// No endereço elas ficam separadas por vírgula: ?marca=Bosch,Cobreq
+export const separarLista = (texto) => (texto ? String(texto).split(",").filter(Boolean) : []);
+
+// A peça está entre as opções marcadas? Nenhuma marcada = não filtra.
+const estaNaLista = (valor, texto) => {
+  const lista = separarLista(texto);
+  return lista.length === 0 || lista.includes(valor);
+};
+
 // Aplica a busca e todos os filtros. Devolve as peças com a nota da busca,
 // para a ordenação por relevância usar depois.
 export const filtrarPecas = (pecas, busca, filtros) => {
@@ -52,8 +62,8 @@ export const filtrarPecas = (pecas, busca, filtros) => {
     .map((peca) => ({ peca, nota: pontuarBusca(peca, busca) }))
     .filter(({ peca, nota }) => {
       const buscaOk = nota > 0;
-      const categoriaOk = !filtros.categoria || peca.categoria === filtros.categoria;
-      const marcaOk = !filtros.marca || peca.marca === filtros.marca;
+      const categoriaOk = estaNaLista(peca.categoria, filtros.categoria);
+      const marcaOk = estaNaLista(peca.marca, filtros.marca);
       const minimoOk = !filtros.precoMin || peca.preco >= Number(filtros.precoMin);
       const maximoOk = !filtros.precoMax || peca.preco <= Number(filtros.precoMax);
 
@@ -95,6 +105,18 @@ export const ordenarPecas = (resultado, ordem) => {
 const unicos = (valores) =>
   [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 
+// Quantas peças cada opção teria (o número entre parênteses do protótipo).
+// Conta com a busca e os OUTROS filtros aplicados, ignorando o próprio campo:
+// assim, marcar "Bosch" não zera a contagem das outras marcas.
+export const contarPor = (pecas, busca, filtros, campo) => {
+  const semEsteCampo = { ...filtros, [campo]: "" };
+  const contagem = {};
+  filtrarPecas(pecas, busca, semEsteCampo).forEach(({ peca }) => {
+    contagem[peca[campo]] = (contagem[peca[campo]] ?? 0) + 1;
+  });
+  return contagem;
+};
+
 export const listarMarcas = (pecas) => unicos(pecas.map((peca) => peca.marca));
 
 export const listarMontadoras = (pecas) =>
@@ -109,3 +131,14 @@ export const listarModelos = (pecas, montadora) =>
         .map((c) => c.modelo)
     )
   );
+
+// RF04: autocompletar. Usa a mesma nota de relevância da busca (pontuarBusca)
+// e devolve as peças que mais combinam com o texto digitado (no máximo "maximo").
+// Fica aqui porque o Inicio e o Catalogo usam o mesmo campo de busca.
+export const sugerirPecas = (pecas, texto, maximo = 6) =>
+  pecas
+    .map((peca) => ({ peca, nota: pontuarBusca(peca, texto) }))
+    .filter((item) => item.nota > 0)
+    .sort((a, b) => b.nota - a.nota)
+    .slice(0, maximo)
+    .map((item) => item.peca);

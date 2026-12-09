@@ -3,7 +3,7 @@ import { useCarrinho } from "./useCarrinho";
 import { podeComprar } from "../utils/regrasCarrinho";
 
 // Junta "adicionar ao carrinho" + a notificação que aparece depois.
-// Usado no catálogo (Home) e na página da peça, que mostram a mesma coisa.
+// Usado no início, no catálogo e na página da peça, que mostram a mesma coisa.
 export const useAdicionarAoCarrinho = () => {
   const { adicionar, quantidadeDe, ladoRecusado, recusarLadoOposto } = useCarrinho();
 
@@ -12,8 +12,9 @@ export const useAdicionarAoCarrinho = () => {
   const [notificacao, setNotificacao] = useState(null);
 
   // pecaOposta é opcional: só as peças com lado (ex.: farol esquerdo) têm uma.
-  const adicionarPeca = (peca, pecaOposta = null) => {
-    const resultado = adicionar(peca);
+  // quantidade é opcional: sem ela, o carrinho adiciona 1 unidade (ou 1 par).
+  const adicionarPeca = (peca, pecaOposta = null, quantidade) => {
+    const resultado = adicionar(peca, quantidade);
 
     // RN-05: oferece a peça do outro lado se ela ainda não está no carrinho,
     // se tem estoque e se o cliente ainda não disse "Não, obrigado" para esta peça.

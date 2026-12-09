@@ -199,8 +199,10 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
   // Soma das quantidades (é o número que aparece no menu)
   const totalItens = itens.reduce((soma, item) => soma + item.quantidade, 0);
 
-  // Adiciona 1 unidade (ou 1 par, no item de segurança) e devolve uma mensagem para a tela.
-  const adicionar = (peca) => {
+  // Adiciona "quantidade" unidades e devolve uma mensagem para a tela.
+  // Sem quantidade, adiciona 1 unidade (ou 1 par, no item de segurança).
+  // A página da peça manda a quantidade escolhida no seletor (− 2 +).
+  const adicionar = (peca, quantidade = passoQuantidade(peca)) => {
     if (!podeComprar(peca)) {
       const mensagem =
         peca.item_seguranca && peca.estoque > 0
@@ -217,7 +219,9 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
       };
     }
 
-    const nova = ajustarQuantidade(peca, atual + passoQuantidade(peca));
+    // O ajustarQuantidade garante as regras: par no item de segurança e nunca acima do estoque
+    const nova = ajustarQuantidade(peca, atual + quantidade);
+    const somadas = nova - atual;
 
     if (atual === 0) {
       setItens([...itens, { id: peca.id, quantidade: nova }]);
@@ -225,9 +229,12 @@ export const CarrinhoProvider = ({ children, usuarioId = null }) => {
       setItens(itens.map((item) => (item.id === peca.id ? { ...item, quantidade: nova } : item)));
     }
 
-    const mensagem = peca.item_seguranca
-      ? `${peca.nome}: ${nova - atual} unidades adicionadas (item de segurança, vendido em pares).`
-      : `${peca.nome} adicionado ao carrinho.`;
+    let mensagem = `${peca.nome} adicionado ao carrinho.`;
+    if (peca.item_seguranca) {
+      mensagem = `${peca.nome}: ${somadas} unidades adicionadas (item de segurança, vendido em pares).`;
+    } else if (somadas > 1) {
+      mensagem = `${peca.nome}: ${somadas} unidades adicionadas ao carrinho.`;
+    }
     return { ok: true, mensagem };
   };
 

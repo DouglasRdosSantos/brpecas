@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
   <rect width="600" height="400" fill="#13315c"/>
-  <circle cx="300" cy="200" r="170" fill="#0b2545"/>
+  <circle cx="300" cy="200" r="170" fill="#0a2540"/>
   <!-- cartão -->
   <g transform="rotate(-10 200 200)">
     <rect x="70" y="120" width="260" height="165" rx="16" fill="#c2410c"/>
@@ -12,7 +12,7 @@
   <rect x="330" y="90" width="130" height="240" rx="18" fill="#e7eef7"/>
   <rect x="342" y="112" width="106" height="186" rx="6" fill="#ffffff"/>
   <!-- QR code genérico -->
-  <g fill="#0b2545">
+  <g fill="#0a2540">
     <rect x="360" y="140" width="28" height="28"/><rect x="402" y="140" width="28" height="28"/><rect x="360" y="182" width="28" height="28"/>
     <rect x="404" y="184" width="10" height="10"/><rect x="418" y="198" width="10" height="10"/><rect x="404" y="212" width="10" height="10"/>
   </g>

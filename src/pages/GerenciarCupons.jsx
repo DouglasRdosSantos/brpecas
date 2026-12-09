@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import Carregando from "../components/Carregando";
-import FormCupom from "../components/FormCupom";
-import MensagemErro from "../components/MensagemErro";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import Carregando from "../componentes/Carregando";
+import FormCupom from "../componentes/FormCupom";
+import MensagemErro from "../componentes/MensagemErro";
 import { listarCupons, mudarSituacaoCupom, salvarCupom } from "../database/cupons";
 import { useSessao } from "../context/useSessao";
 import {

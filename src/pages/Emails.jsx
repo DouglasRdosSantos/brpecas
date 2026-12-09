@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import Carregando from "../components/Carregando";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import Carregando from "../componentes/Carregando";
 import { listarEmails } from "../database/emails";
 import { formatarDataCurta } from "../utils/formatarData";
 

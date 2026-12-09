@@ -21,7 +21,7 @@ export default defineConfig({
         short_name: 'BR Peças',
         description: 'Loja de auto peças com compatibilidade confirmada pelo chassi.',
         lang: 'pt-BR',
-        theme_color: '#0b2545', // o azul-marinho da loja (barra do celular)
+        theme_color: '#0a2540', // o azul-marinho da loja (barra do celular)
         background_color: '#ffffff', // cor da tela de abertura do app
         display: 'standalone',
         start_url: '/',
@@ -41,6 +41,10 @@ export default defineConfig({
         // Qualquer endereço da loja (ex.: /pecas/5) abre o index.html do cache,
         // e o React Router mostra a página certa
         navigateFallback: 'index.html',
+        // Os ícones da aba são pedidos como /favicon.svg?v=3 (veja o index.html).
+        // Sem esta linha, o "?v=3" faria o service worker não achar o ícone guardado
+        // e a aba ficaria sem ícone quando não houver internet.
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         runtimeCaching: [
           {
             // Fotos das peças: vêm de outro site (placehold.co). Cada foto vista com

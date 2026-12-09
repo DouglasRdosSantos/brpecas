@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça FLT-1034: filtro de combustível (cilindro com bicos de entrada e saída
+       e a seta que mostra o sentido do combustível) -->
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.4" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="290" rx="190" ry="12" fill="#c9d1db"/>
+  <!-- bicos -->
+  <rect x="118" y="186" width="80" height="24" rx="6" fill="#4a5563"/>
+  <rect x="134" y="182" width="8" height="32" rx="2" fill="#1b2430"/>
+  <rect x="402" y="186" width="80" height="24" rx="6" fill="#4a5563"/>
+  <rect x="458" y="182" width="8" height="32" rx="2" fill="#1b2430"/>
+  <!-- tampas e corpo -->
+  <rect x="186" y="150" width="28" height="96" rx="8" fill="#4a5563"/>
+  <rect x="386" y="150" width="28" height="96" rx="8" fill="#4a5563"/>
+  <rect x="204" y="142" width="192" height="112" rx="22" fill="url(#metal)"/>
+  <!-- seta do sentido do combustível -->
+  <path d="M244 198 H336" stroke="#c2410c" stroke-width="12" stroke-linecap="round"/>
+  <path d="M330 176 L362 198 L330 220 Z" fill="#c2410c"/>
+</svg>

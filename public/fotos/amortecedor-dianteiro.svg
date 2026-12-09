@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça AMT-1020: amortecedor dianteiro (com mola), no estilo dos banners da loja -->
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.45" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+    <linearGradient id="corpo" x1="0" x2="1">
+      <stop offset="0" stop-color="#1b2430"/><stop offset="0.45" stop-color="#4a5563"/><stop offset="1" stop-color="#1b2430"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="352" rx="120" ry="12" fill="#c9d1db"/>
+  <!-- fixação de cima -->
+  <rect x="238" y="44" width="124" height="18" rx="6" fill="#13315c"/>
+  <rect x="256" y="30" width="10" height="16" fill="#8b96a5"/><rect x="334" y="30" width="10" height="16" fill="#8b96a5"/>
+  <!-- haste e corpo -->
+  <rect x="292" y="62" width="16" height="110" fill="url(#metal)"/>
+  <rect x="268" y="150" width="64" height="170" rx="8" fill="url(#corpo)"/>
+  <!-- pratos e mola -->
+  <ellipse cx="300" cy="92" rx="72" ry="12" fill="#4a5563"/>
+  <g fill="none" stroke="#fb923c" stroke-width="12">
+    <ellipse cx="300" cy="112" rx="62" ry="10"/>
+    <ellipse cx="300" cy="134" rx="62" ry="10"/>
+    <ellipse cx="300" cy="156" rx="62" ry="10"/>
+    <ellipse cx="300" cy="178" rx="62" ry="10"/>
+    <ellipse cx="300" cy="200" rx="62" ry="10"/>
+    <ellipse cx="300" cy="222" rx="62" ry="10"/>
+  </g>
+  <ellipse cx="300" cy="242" rx="72" ry="12" fill="#4a5563"/>
+  <!-- suporte de baixo, que prende na roda -->
+  <rect x="258" y="300" width="84" height="44" rx="8" fill="#4a5563"/>
+  <circle cx="282" cy="322" r="9" fill="#e7eef7"/><circle cx="318" cy="322" r="9" fill="#e7eef7"/>
+</svg>

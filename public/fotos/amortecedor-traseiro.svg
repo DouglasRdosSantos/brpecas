@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça AMT-2045: amortecedor traseiro (sem mola, com olhais nas pontas) -->
+  <defs>
+    <linearGradient id="metal" x1="0" x2="1">
+      <stop offset="0" stop-color="#6b7687"/><stop offset="0.45" stop-color="#e9edf2"/><stop offset="1" stop-color="#6b7687"/>
+    </linearGradient>
+    <linearGradient id="corpo" x1="0" x2="1">
+      <stop offset="0" stop-color="#1b2430"/><stop offset="0.45" stop-color="#4a5563"/><stop offset="1" stop-color="#1b2430"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="355" rx="150" ry="12" fill="#c9d1db"/>
+  <g transform="rotate(28 300 195)">
+    <!-- olhal de cima -->
+    <circle cx="300" cy="48" r="24" fill="none" stroke="#4a5563" stroke-width="12"/>
+    <circle cx="300" cy="48" r="10" fill="#1b2430"/>
+    <!-- haste e capa de proteção -->
+    <rect x="292" y="70" width="16" height="80" fill="url(#metal)"/>
+    <rect x="270" y="120" width="60" height="46" rx="6" fill="#13315c"/>
+    <rect x="270" y="132" width="60" height="5" fill="#fb923c"/>
+    <!-- corpo -->
+    <rect x="274" y="162" width="52" height="150" rx="8" fill="url(#corpo)"/>
+    <!-- olhal de baixo -->
+    <rect x="292" y="308" width="16" height="16" fill="#4a5563"/>
+    <circle cx="300" cy="342" r="24" fill="none" stroke="#4a5563" stroke-width="12"/>
+    <circle cx="300" cy="342" r="10" fill="#1b2430"/>
+  </g>
+</svg>

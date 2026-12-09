@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router";
-import Avatar from "../components/Avatar";
-import CabecalhoPagina from "../components/CabecalhoPagina";
-import MensagemErro from "../components/MensagemErro";
+import Avatar from "../componentes/Avatar";
+import CabecalhoPagina from "../componentes/CabecalhoPagina";
+import MensagemErro from "../componentes/MensagemErro";
 import { salvarFotoUsuario } from "../database/usuarios";
 import { useSessao } from "../context/useSessao";
 import { TAMANHO_MAXIMO_ARQUIVO, reduzirFoto } from "../utils/imagem";

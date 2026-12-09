@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça FLD-1201: frasco de fluido de freio DOT 4 de 500 ml -->
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="350" rx="110" ry="12" fill="#c9d1db"/>
+  <!-- tampa -->
+  <rect x="268" y="46" width="64" height="44" rx="6" fill="#13315c"/>
+  <path d="M280 52 V84 M292 52 V84 M304 52 V84 M316 52 V84" stroke="#0b2545" stroke-width="4"/>
+  <!-- frasco de plástico -->
+  <path d="M278 90 H322 V104 Q372 110 374 150 V312 Q374 338 348 338 H252 Q226 338 226 312 V150 Q228 110 278 104 Z" fill="#ffffff" stroke="#c9d1db" stroke-width="4"/>
+  <!-- rótulo -->
+  <rect x="238" y="166" width="124" height="128" rx="8" fill="#0b2545"/>
+  <rect x="238" y="250" width="124" height="10" fill="#fb923c"/>
+  <text x="300" y="222" fill="#ffffff" font-family="Arial, sans-serif" font-size="34" font-weight="700" text-anchor="middle">DOT 4</text>
+  <text x="300" y="283" fill="#ffffff" font-family="Arial, sans-serif" font-size="17" text-anchor="middle">500 ml</text>
+  <!-- brilho -->
+  <rect x="236" y="120" width="10" height="200" rx="5" fill="#e7eef7"/>
+</svg>

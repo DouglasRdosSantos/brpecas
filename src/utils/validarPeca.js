@@ -1,7 +1,7 @@
 // Regras de uma peça (RF12). Função "pura": usada pelo formulário (FormPeca)
 // e pelo banco (db.js), que confere tudo de novo antes de gravar.
 // As regras que dependem do banco (código repetido, peça do lado oposto) ficam no db.js.
-import { categorias } from "../data/categorias";
+import { categorias } from "../dados/categorias";
 
 export const LADO_OPOSTO = { esquerdo: "direito", direito: "esquerdo" };
 

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <!-- Ilustração da peça FRL-5001-E: farol esquerdo, visto de frente.
+       O lado esquerdo do carro fica à DIREITA de quem olha a frente do carro,
+       por isso a seta (pisca) fica na ponta direita. O farol direito é o espelho deste desenho. -->
+  <defs>
+    <radialGradient id="refletor" cx="0.4" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="0.6" stop-color="#c9d1db"/><stop offset="1" stop-color="#8b96a5"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="400" fill="#e7eef7"/>
+  <ellipse cx="300" cy="335" rx="200" ry="12" fill="#c9d1db"/>
+  <!-- carcaça -->
+  <path d="M110 150 Q115 100 190 95 L460 110 Q510 115 505 170 L488 262 Q478 305 425 305 L170 290 Q112 284 110 232 Z" fill="#1b2430"/>
+  <!-- lente -->
+  <path d="M128 155 Q133 115 192 112 L455 126 Q490 130 487 172 L471 256 Q463 288 424 288 L172 274 Q130 270 128 230 Z" fill="#dbe6f2"/>
+  <!-- refletores: farol baixo e farol alto -->
+  <circle cx="222" cy="196" r="58" fill="url(#refletor)"/>
+  <circle cx="222" cy="196" r="20" fill="#4a5563"/>
+  <circle cx="352" cy="200" r="46" fill="url(#refletor)"/>
+  <circle cx="352" cy="200" r="15" fill="#4a5563"/>
+  <!-- pisca (seta), na ponta de fora -->
+  <path d="M418 150 L472 156 L460 250 L418 254 Z" fill="#fb923c"/>
+  <!-- luz de rodagem diurna -->
+  <path d="M170 268 Q300 280 410 272" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+</svg>
