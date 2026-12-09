@@ -113,12 +113,35 @@ const problemaNaLista = (pecas) => {
   return null;
 };
 
+// Fotos antigas: antes das ilustrações de public/fotos, as peças guardavam a foto como um
+// endereço do placehold.co (um quadro cinza com o nome escrito). O banco fica no navegador e
+// NÃO muda quando o código muda: quem abriu a loja antes continuava com esses endereços.
+// Aqui, as peças de exemplo (achadas pelo código) que ainda têm foto do placehold.co
+// ganham a ilustração nova. Peça cadastrada pelo admin, com outra foto, não muda.
+const FOTO_ANTIGA = "https://placehold.co/";
+const fotoNovaPorCodigo = new Map(pecasExemplo.map((peca) => [chaveCodigo(peca.codigo), peca.foto]));
+
+const trocarFotosAntigas = async (db) => {
+  const transacao = db.transaction(TABELA, "readwrite");
+  const pecas = await transacao.store.getAll();
+  for (const peca of pecas) {
+    const fotoNova = fotoNovaPorCodigo.get(chaveCodigo(peca.codigo));
+    if (fotoNova && String(peca.foto ?? "").startsWith(FOTO_ANTIGA)) {
+      await transacao.store.put({ ...peca, foto: fotoNova });
+    }
+  }
+  await transacao.done;
+};
+
 // Na primeira vez que a loja abre, a tabela de peças está vazia (peça nunca é apagada,
 // só inativada, então vazia = banco novo). Aí ela é preenchida com o catálogo do
 // fornecedor (API externa) ou, se a API não responder ou vier errada, com as de exemplo.
-// Nas outras vezes, só confere que já tem peças e não chama a API.
+// Nas outras vezes, não chama a API: só troca as fotos antigas, se ainda houver.
 const prepararPecas = async (db) => {
-  if ((await db.count(TABELA)) > 0) return;
+  if ((await db.count(TABELA)) > 0) {
+    await trocarFotosAntigas(db);
+    return;
+  }
 
   const doFornecedor = await buscarPecasFornecedor(); // null se a API não deu certo
   let pecas = pecasExemplo;

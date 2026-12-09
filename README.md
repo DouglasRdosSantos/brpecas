@@ -3,6 +3,8 @@
 E-commerce de auto peças em que a compatibilidade com o veículo é confirmada pelo chassi.
 Projeto do curso técnico em Desenvolvimento de Sistemas (SENAI).
 
+**Site no ar:** https://brpecas.vercel.app
+
 **Equipe:** Douglas Ribeiro dos Santos e Gustavo Machado
 
 **Tecnologias:** React 19, Vite, React Router e IndexedDB (banco NoSQL do navegador, usado pela biblioteca [idb](https://github.com/jakearchibald/idb)).
@@ -29,6 +31,23 @@ Outros comandos:
 Não precisa instalar banco nem servidor. Na primeira vez que a loja abre, o próprio navegador cria o banco (IndexedDB) e grava as peças, os cupons e os administradores de exemplo.
 
 **Para começar do zero:** DevTools (F12) → Application → Storage → *Clear site data*.
+
+### Catálogo do fornecedor (API)
+
+As peças iniciais vêm de uma API externa mockada no mockapi.io (`src/services/apiPecas.js`). A URL fica num arquivo `.env` na raiz do projeto, que não vai para o GitHub:
+
+```bash
+VITE_API_PECAS_URL=https://<id-do-projeto>.mockapi.io/api/v1/pecas
+```
+
+Sem o `.env`, a loja funciona do mesmo jeito, mas com as peças de exemplo (`src/dados/pecasExemplo.js`).
+
+### Publicação (Vercel)
+
+O site em https://brpecas.vercel.app é publicado pela Vercel, ligada a este repositório: **cada merge no `main` gera uma versão nova sozinho**, e cada pull request ganha um link de prévia.
+
+- A variável `VITE_API_PECAS_URL` fica em *Settings → Environment Variables* do projeto na Vercel. Ela entra no site **na hora do build**: depois de mudar, é preciso fazer *Redeploy*.
+- O `vercel.json` manda todos os endereços para o `index.html`. Sem ele, recarregar a página em `/catalogo` ou `/pedidos/1` daria 404.
 
 ---
 
