@@ -1,38 +1,24 @@
-import { useEffect, useState } from "react";
 import { listarPecas } from "../database/db";
 import { estaAtiva } from "../utils/regrasCarrinho";
+import useCarregar from "./useCarregar";
 
-// Hook das peças à venda: lê do IndexedDB as peças ATIVAS (as inativas, RF12, só o admin vê).
-// Usado pelo Inicio e pelo Catalogo, que antes repetiam este mesmo código.
+// Só as peças ATIVAS (as inativas, RF12, só o admin vê).
+// Fica fora do hook: é sempre a mesma função, então o useCarregar busca uma vez só.
+const listarPecasAtivas = async () => (await listarPecas()).filter(estaAtiva);
+
+// Lista vazia criada UMA vez: devolver "[]" novo a cada renderização faria a página achar
+// que a lista mudou (um [] nunca é igual a outro [] no JavaScript)
+const NENHUMA = [];
+
+// Hook das peças à venda, usado pelo Inicio e pelo Catalogo (que antes repetiam este código).
 // Devolve { pecas, carregando, erro }, no mesmo estilo do useFetch ({ data, loading, error }).
+// Enquanto carrega (ou se der erro), "pecas" é uma lista vazia: a página não precisa testar.
 const usePecasAtivas = () => {
-  const [pecas, setPecas] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState("");
-
-  // Busca as peças no banco quando a página abre
-  useEffect(() => {
-    // Se a página fechar antes de o banco responder, não mexe mais no estado
-    let ativo = true;
-
-    listarPecas()
-      .then((dados) => {
-        if (ativo) setPecas(dados.filter(estaAtiva));
-      })
-      .catch((erro) => {
-        console.error(erro);
-        if (ativo) setErro("Não foi possível carregar as peças.");
-      })
-      .finally(() => {
-        if (ativo) setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, []);
-
-  return { pecas, carregando, erro };
+  const { dados, carregando, erro } = useCarregar(
+    listarPecasAtivas,
+    "Não foi possível carregar as peças."
+  );
+  return { pecas: dados ?? NENHUMA, carregando, erro };
 };
 
 export default usePecasAtivas;

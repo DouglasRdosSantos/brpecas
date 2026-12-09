@@ -6,7 +6,7 @@
 // Assim não foi preciso criar outra tabela nem mudar a versão do banco.
 import { conectarDB } from "./db";
 import { ERRO_ACESSO, ehAdmin } from "./acesso";
-import { enviarEmail } from "./emails";
+import { avisarClienteDoPedido as avisarCliente } from "./emails";
 import {
   MOTIVOS,
   STATUS_SOLICITACAO,
@@ -35,18 +35,6 @@ const anexoValido = (anexo) =>
   tipoDeAnexoValido(anexo.tipo) &&
   anexo.tamanho <= TAMANHO_MAXIMO_ANEXO &&
   String(anexo.dados).startsWith(`data:${anexo.tipo}`);
-
-const avisarCliente = async (db, pedido, assunto, texto) => {
-  const cliente = await db.get("usuarios", pedido.usuario_id);
-  if (!cliente) return;
-  await enviarEmail({
-    para: cliente.email,
-    assunto,
-    texto: `Olá, ${cliente.nome}! ${texto}`,
-    link: `/pedidos/${pedido.id}`,
-    textoLink: "Ver o pedido",
-  });
-};
 
 // ---------- Cliente ----------
 

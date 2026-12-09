@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import Carregando from "../componentes/Carregando";
@@ -6,6 +6,7 @@ import FormCupom from "../componentes/FormCupom";
 import MensagemErro from "../componentes/MensagemErro";
 import { listarCupons, mudarSituacaoCupom, salvarCupom } from "../database/cupons";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import {
   CATEGORIAS_CUPOM,
   descreverDesconto,
@@ -27,8 +28,7 @@ const CLASSE_SITUACAO = {
 
 const GerenciarCupons = () => {
   const { usuario } = useSessao();
-  const [cupons, setCupons] = useState(undefined); // undefined = carregando
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState(""); // erro de uma ação (desativar, reativar)
   const [aviso, setAviso] = useState("");
 
   // null = formulário fechado; "novo" = criando; um cupom = editando esse cupom
@@ -37,22 +37,13 @@ const GerenciarCupons = () => {
   const [salvando, setSalvando] = useState(false);
   const formularioRef = useRef(null);
 
-  const recarregar = async () => setCupons(await listarCupons(usuario.id));
-
-  useEffect(() => {
-    let ignorar = false;
-    listarCupons(usuario.id)
-      .then((lista) => {
-        if (!ignorar) setCupons(lista);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErro("Não foi possível carregar os cupons.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [usuario.id]);
+  const buscar = useCallback(() => listarCupons(usuario.id), [usuario.id]);
+  const {
+    dados: cupons,
+    carregando,
+    erro: erroCarregar,
+    recarregar,
+  } = useCarregar(buscar, "Não foi possível carregar os cupons.");
 
   // Quando o formulário abre, leva o foco até ele (quem usa teclado não se perde)
   useEffect(() => {
@@ -108,7 +99,8 @@ const GerenciarCupons = () => {
     }
   };
 
-  if (cupons === undefined && !erro) return <Carregando />;
+  if (erroCarregar) return <MensagemErro mensagem={erroCarregar} />;
+  if (carregando) return <Carregando />;
 
   return (
     <>
@@ -157,12 +149,12 @@ const GerenciarCupons = () => {
         </p>
       )}
 
-      {cupons?.length === 0 ? (
+      {cupons.length === 0 ? (
         <p className="grade-vazia">Nenhum cupom cadastrado.</p>
       ) : (
         <div className="tabela-wrapper">
           <table className="tabela gerenciar__tabela">
-            <caption>{cupons?.length} códigos, do mais novo para o mais antigo</caption>
+            <caption>{cupons.length} códigos, do mais novo para o mais antigo</caption>
             <thead>
               <tr>
                 <th scope="col">Código</th>
@@ -175,7 +167,7 @@ const GerenciarCupons = () => {
               </tr>
             </thead>
             <tbody>
-              {cupons?.map((cupom) => {
+              {cupons.map((cupom) => {
                 const situacao = situacaoCupom(cupom);
                 return (
                   <tr key={cupom.id}>

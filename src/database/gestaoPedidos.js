@@ -4,13 +4,14 @@
 //
 // Como nos outros arquivos de database: num sistema real isto roda no servidor.
 // Por isso toda função confere de novo se quem pediu é mesmo um administrador.
-import { conectarDB } from "./db";
+import { conectarDB, desfazerTransacao } from "./db";
 import { ERRO_ACESSO, ehAdmin } from "./acesso";
-import { enviarEmail } from "./emails";
+import { avisarClienteDoPedido as avisarCliente } from "./emails";
 import { devolverUsoCupom } from "./cupons";
 import { completarGarantias } from "./devolucoes";
-import { STATUS, devolverEstoque } from "./pagamentos";
+import { devolverEstoque } from "./pagamentos";
 import { formatarPreco } from "../utils/formatarPreco";
+import { STATUS } from "../utils/statusPedido";
 
 // ---------- Regras (funções puras, usadas também pelas telas) ----------
 
@@ -67,18 +68,6 @@ const alterarPedido = async (db, pedidoId, mudar) => {
   await transacao.store.put(resultado);
   await transacao.done;
   return { ok: true, pedido: resultado };
-};
-
-const avisarCliente = async (db, pedido, assunto, texto) => {
-  const cliente = await db.get("usuarios", pedido.usuario_id);
-  if (!cliente) return;
-  await enviarEmail({
-    para: cliente.email,
-    assunto,
-    texto: `Olá, ${cliente.nome}! ${texto}`,
-    link: `/pedidos/${pedido.id}`,
-    textoLink: "Ver o pedido",
-  });
 };
 
 // ---------- Consultas ----------
@@ -241,8 +230,7 @@ export const cancelarPedidoAdmin = async (adminId, pedidoId, motivo) => {
   const atual = await tabelaPedidos.get(Number(pedidoId));
 
   if (!atual || !podeCancelar(atual)) {
-    transacao.abort();
-    await transacao.done.catch(() => {}); // o abort faz o "done" falhar: é o esperado
+    await desfazerTransacao(transacao);
     return {
       ok: false,
       erro: atual

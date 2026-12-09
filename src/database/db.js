@@ -3,7 +3,7 @@ import { openDB } from "idb";
 import pecasExemplo from "../dados/pecasExemplo";
 import adminInicial, { adminSuporte } from "../dados/adminInicial";
 import { ERRO_ACESSO, ehAdmin } from "./acesso";
-import { LADO_OPOSTO, validarPeca } from "../utils/validarPeca";
+import { LADO_OPOSTO, chaveCodigo, validarPeca } from "../utils/validarPeca";
 import gerarCuponsExemplo from "../dados/cuponsExemplo";
 import { buscarPecasFornecedor } from "../services/apiPecas";
 
@@ -16,7 +16,16 @@ const VERSAO = 5;
 const TABELA = "pecas";
 
 // Mesmo código com espaços ou letras minúsculas conta como repetido ("amt-1020 " = "AMT-1020")
-const mesmoCodigo = (a, b) => String(a).trim().toUpperCase() === String(b).trim().toUpperCase();
+const mesmoCodigo = (a, b) => chaveCodigo(a) === chaveCodigo(b);
+
+// Desiste de uma transação no meio do caminho (ex.: faltou estoque na 3ª peça do pedido).
+// O abort() faz o banco DESFAZER tudo o que a transação já tinha gravado: nada fica pela metade.
+// O abort também faz a promessa "done" falhar. Esse erro é o esperado, então o catch o ignora.
+// Usado em todos os arquivos de database que gravam em mais de uma tabela ao mesmo tempo.
+export const desfazerTransacao = async (transacao) => {
+  transacao.abort();
+  await transacao.done.catch(() => {});
+};
 
 const abrirBanco = () =>
   openDB(NOME_BANCO, VERSAO, {
@@ -185,8 +194,7 @@ const gravarPeca = async (adminId, id, dados) => {
   const transacao = db.transaction(TABELA, "readwrite");
   const tabela = transacao.store;
   const desistir = async (erros) => {
-    transacao.abort();
-    await transacao.done.catch(() => {}); // o abort faz o "done" falhar: é o esperado
+    await desfazerTransacao(transacao);
     return { ok: false, erros };
   };
 

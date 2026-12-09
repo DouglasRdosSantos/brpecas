@@ -5,6 +5,11 @@ import { categorias } from "../dados/categorias";
 
 export const LADO_OPOSTO = { esquerdo: "direito", direito: "esquerdo" };
 
+// O código identifica a peça (ex.: AMT-1020). Para comparar dois códigos, ignoramos espaços
+// nas pontas e maiúsculas/minúsculas: "amt-1020 " e "AMT-1020" são a mesma peça.
+// Usado pelo banco (db.js, para não aceitar código repetido) e pela tela de importação.
+export const chaveCodigo = (codigo) => String(codigo ?? "").trim().toUpperCase();
+
 // Recebe a peça já no formato do banco (números como número, lado null quando não há).
 // Devolve { campo: "mensagem" }; vazio quer dizer que está tudo certo.
 export const validarPeca = (peca) => {

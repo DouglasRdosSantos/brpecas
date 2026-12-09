@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import CamposCartao, { CartoesDeTeste } from "../componentes/CamposCartao";
@@ -8,6 +8,7 @@ import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
 import { alterarCartao, cadastrarCartao, listarCartoes, removerCartao } from "../database/cartoes";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { APELIDO_MAXIMO, MAX_CARTOES, validarApelido, validarDadosCartao } from "../utils/cartao";
 
 const VAZIO = { numero: "", nome: "", validade: "", cvv: "", apelido: "" };
@@ -17,9 +18,15 @@ const CAMPOS = ["numero", "nome", "validade", "cvv", "apelido"];
 // A rota já garante que é um cliente logado (RotaCliente).
 const MeusCartoes = () => {
   const { usuario } = useSessao();
-  const [cartoes, setCartoes] = useState(null); // null = carregando
-  const [erroLista, setErroLista] = useState("");
   const [aviso, setAviso] = useState("");
+
+  const buscar = useCallback(() => listarCartoes(usuario.id), [usuario.id]);
+  const {
+    dados: cartoes,
+    carregando,
+    erro: erroLista,
+    recarregar,
+  } = useCarregar(buscar, "Não foi possível carregar os seus cartões. Recarregue a página.");
 
   // Cadastro de cartão novo
   const [adicionando, setAdicionando] = useState(false);
@@ -28,43 +35,40 @@ const MeusCartoes = () => {
   const [erroCadastro, setErroCadastro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
-  useEffect(() => {
-    let ignorar = false;
-    listarCartoes(usuario.id)
-      .then((lista) => {
-        if (!ignorar) setCartoes(lista);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErroLista("Não foi possível carregar os seus cartões. Recarregue a página.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [usuario.id]);
-
-  const recarregar = async () => setCartoes(await listarCartoes(usuario.id));
+  // O CartaoSalvo espera sempre { ok, erro }: se o banco falhar, devolvemos um erro
+  // em vez de deixar a exceção subir (senão o botão do cartão ficaria travado em "salvando")
+  const ERRO_GRAVAR = { ok: false, erro: "Não foi possível salvar. Tente de novo." };
 
   const alterar = async (cartaoId, form) => {
     setAviso("");
-    const resultado = await alterarCartao(usuario.id, cartaoId, form);
-    if (resultado.ok) {
-      await recarregar();
-      setAviso("Cartão atualizado.");
+    try {
+      const resultado = await alterarCartao(usuario.id, cartaoId, form);
+      if (resultado.ok) {
+        await recarregar();
+        setAviso("Cartão atualizado.");
+      }
+      return resultado;
+    } catch (falha) {
+      console.error(falha);
+      return ERRO_GRAVAR;
     }
-    return resultado;
   };
 
   const remover = async (cartaoId) => {
     setAviso("");
-    const resultado = await removerCartao(usuario.id, cartaoId);
-    if (resultado.ok) {
-      await recarregar();
-      setAviso("Cartão removido.");
-      // O item sumiu: o foco vai para o título da lista, para não se perder
-      document.getElementById("titulo-cartoes")?.focus();
+    try {
+      const resultado = await removerCartao(usuario.id, cartaoId);
+      if (resultado.ok) {
+        await recarregar();
+        setAviso("Cartão removido.");
+        // O item sumiu: o foco vai para o título da lista, para não se perder
+        document.getElementById("titulo-cartoes")?.focus();
+      }
+      return resultado;
+    } catch (falha) {
+      console.error(falha);
+      return ERRO_GRAVAR;
     }
-    return resultado;
   };
 
   const alterarCampo = (campo, valor) => setDados((atual) => ({ ...atual, [campo]: valor }));
@@ -117,7 +121,7 @@ const MeusCartoes = () => {
   };
 
   if (erroLista) return <MensagemErro mensagem={erroLista} />;
-  if (!cartoes) return <Carregando />;
+  if (carregando) return <Carregando />;
 
   const cheio = cartoes.length >= MAX_CARTOES;
 

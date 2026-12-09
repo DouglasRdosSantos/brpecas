@@ -1,6 +1,7 @@
 // Regras de devolução e garantia (RF15, RN-04 e RN-06).
 // Funções "puras": a tela usa para mostrar o que o cliente pode pedir,
 // e o banco usa de novo para conferir antes de gravar.
+import { STATUS } from "./statusPedido";
 
 export const PRAZO_ARREPENDIMENTO_DIAS = 7; // CDC, art. 49 (compra fora da loja física)
 // Incompatibilidade: a peça não serve no veículo. O requisito não define prazo; usamos
@@ -41,7 +42,9 @@ const UM_DIA = 24 * 60 * 60 * 1000;
 // aí usamos o registro "Entregue" do histórico da loja (RF13).
 export const dataEntrega = (pedido) => {
   if (pedido.entregue_em) return new Date(pedido.entregue_em);
-  const registro = (pedido.historico ?? []).find((item) => item.descricao.includes('"Entregue"'));
+  const registro = (pedido.historico ?? []).find((item) =>
+    item.descricao.includes(`"${STATUS.entregue}"`)
+  );
   return registro ? new Date(registro.em) : null;
 };
 
@@ -70,7 +73,7 @@ export const temSolicitacaoAberta = (pedido) =>
 // Devolve { arrependimento: { ok, ate, motivo }, incompatibilidade: {...}, defeito: {...} }.
 export const motivosDisponiveis = (pedido, agora = new Date()) => {
   const entrega = dataEntrega(pedido);
-  if (pedido.status !== "Entregue" || !entrega) {
+  if (pedido.status !== STATUS.entregue || !entrega) {
     const fechado = { ok: false, ate: null, motivo: "Disponível depois que o pedido for entregue." };
     return { arrependimento: fechado, incompatibilidade: fechado, defeito: fechado };
   }

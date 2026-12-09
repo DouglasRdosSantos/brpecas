@@ -56,8 +56,13 @@ const Entrar = () => {
   };
 
   const reenviar = async () => {
-    await reenviarVerificacao(email);
-    setMensagem("Enviamos um novo link de confirmação para o seu e-mail.");
+    try {
+      await reenviarVerificacao(email);
+      setMensagem("Enviamos um novo link de confirmação para o seu e-mail.");
+    } catch (falha) {
+      console.error(falha);
+      setMensagem("Não foi possível reenviar agora. Tente de novo.");
+    }
   };
 
   return (

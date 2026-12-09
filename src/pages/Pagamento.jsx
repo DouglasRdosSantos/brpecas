@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import EtapasCompra from "../componentes/EtapasCompra";
 import Icone from "../componentes/Icone";
@@ -7,8 +7,9 @@ import MensagemErro from "../componentes/MensagemErro";
 import NaoEncontrada from "../componentes/NaoEncontrada";
 import PagamentoPedido from "../componentes/PagamentoPedido";
 import { buscarPedido } from "../database/pedidos";
-import { STATUS } from "../database/pagamentos";
+import { STATUS } from "../utils/statusPedido";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { formatarPreco } from "../utils/formatarPreco";
 import { formatarDataHora } from "../utils/formatarData";
 
@@ -19,33 +20,19 @@ import { formatarDataHora } from "../utils/formatarData";
 const Pagamento = () => {
   const { id } = useParams();
   const { usuario } = useSessao();
-  const [pedido, setPedido] = useState(undefined); // undefined = carregando
-  const [erro, setErro] = useState("");
 
-  useEffect(() => {
-    let ignorar = false;
-    buscarPedido(id, usuario.id)
-      .then((encontrado) => {
-        if (!ignorar) setPedido(encontrado ?? null);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErro("Não foi possível carregar o pedido.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [id, usuario.id]);
-
-  // Busca de novo depois de pagar ou de gerar o Pix/boleto
-  const recarregar = async () => {
-    const atualizado = await buscarPedido(id, usuario.id);
-    setPedido(atualizado ?? null);
-  };
+  // "recarregar" busca de novo depois de pagar ou de gerar o Pix/boleto
+  const buscar = useCallback(() => buscarPedido(id, usuario.id), [id, usuario.id]);
+  const {
+    dados: pedido,
+    carregando,
+    erro,
+    recarregar,
+  } = useCarregar(buscar, "Não foi possível carregar o pedido.");
 
   if (erro) return <MensagemErro mensagem={erro} />;
-  if (pedido === undefined) return <Carregando />;
-  if (pedido === null) return <NaoEncontrada />;
+  if (carregando) return <Carregando />;
+  if (!pedido) return <NaoEncontrada />; // não existe ou é de outro cliente
 
   // Já pago ou cancelado: não há o que pagar aqui
   if (pedido.status !== STATUS.pendente) {

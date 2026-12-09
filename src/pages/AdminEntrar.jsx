@@ -7,6 +7,9 @@ import MensagemErro from "../componentes/MensagemErro";
 import { confirmarCodigoAdmin, entrarAdmin } from "../database/usuarios";
 import { useSessao } from "../context/useSessao";
 
+// Quando o banco falha (não é senha errada: é o navegador que não respondeu)
+const ERRO_INESPERADO = "Não foi possível conferir agora. Tente de novo.";
+
 // RF03: login do administrador em DUAS etapas (RNF02)
 //   1ª etapa: usuário (ou e-mail) e senha
 //   2ª etapa: código de 6 números enviado por e-mail
@@ -40,15 +43,20 @@ const AdminEntrar = () => {
     }
 
     setEnviando(true);
-    const resultado = await entrarAdmin(login, senha);
-    setEnviando(false);
-
-    if (resultado.ok) {
-      setAdminId(resultado.adminId);
-      setSenha(""); // não deixa a senha parada na memória da tela
-      setEtapa("codigo");
-    } else {
-      setErro(resultado.erro);
+    try {
+      const resultado = await entrarAdmin(login, senha);
+      if (resultado.ok) {
+        setAdminId(resultado.adminId);
+        setSenha(""); // não deixa a senha parada na memória da tela
+        setEtapa("codigo");
+      } else {
+        setErro(resultado.erro);
+      }
+    } catch (falha) {
+      console.error(falha);
+      setErro(ERRO_INESPERADO);
+    } finally {
+      setEnviando(false); // com ou sem erro, o botão volta a funcionar
     }
   };
 
@@ -61,20 +69,25 @@ const AdminEntrar = () => {
     }
 
     setEnviando(true);
-    const resultado = await confirmarCodigoAdmin(adminId, codigo);
-    setEnviando(false);
+    try {
+      const resultado = await confirmarCodigoAdmin(adminId, codigo);
+      if (resultado.ok) {
+        entrar(resultado.usuario);
+        navigate(destino, { replace: true });
+        return;
+      }
 
-    if (resultado.ok) {
-      entrar(resultado.usuario);
-      navigate(destino, { replace: true });
-      return;
-    }
-
-    setErro(resultado.erro);
-    // Código expirado ou conta bloqueada: recomeça pela 1ª etapa
-    if (resultado.voltar) {
-      setCodigo("");
-      setEtapa("senha");
+      setErro(resultado.erro);
+      // Código expirado ou conta bloqueada: recomeça pela 1ª etapa
+      if (resultado.voltar) {
+        setCodigo("");
+        setEtapa("senha");
+      }
+    } catch (falha) {
+      console.error(falha);
+      setErro(ERRO_INESPERADO);
+    } finally {
+      setEnviando(false);
     }
   };
 

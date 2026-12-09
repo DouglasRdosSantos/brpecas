@@ -4,16 +4,15 @@
 // Como em usuarios.js: num sistema real isto roda no servidor. Por isso o pedido
 // NÃO confia nos preços e no frete que a tela mostrou: busca tudo de novo no banco
 // e refaz as contas na hora de gravar.
-import { conectarDB } from "./db";
-import { enviarEmail } from "./emails";
+import { conectarDB, desfazerTransacao } from "./db";
+import { avisarClienteDoPedido } from "./emails";
 import { calcularFrete } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
 import { arredondar } from "../utils/numeros";
+import { STATUS } from "../utils/statusPedido";
 import { limparChassi, validarChassi, validarCNPJ, validarCPF } from "../utils/validacoes";
 import { calcularDesconto, limparCodigo, motivoRecusa } from "../utils/cupons";
 import { completarGarantias } from "./devolucoes";
-
-export const STATUS_INICIAL = "Pendente de pagamento";
 
 // Número que o cliente vê: "BR-000007"
 const gerarNumero = (id) => `BR-${String(id).padStart(6, "0")}`;
@@ -71,9 +70,9 @@ export const criarPedido = async ({
   const transacao = db.transaction(["pecas", "pedidos", "cupons"], "readwrite");
   const tabelaPecas = transacao.objectStore("pecas");
 
+  // Desiste do pedido: o estoque já baixado das peças anteriores volta sozinho
   const cancelar = async (erro) => {
-    transacao.abort();
-    await transacao.done.catch(() => {}); // o abort faz o "done" falhar: é o esperado
+    await desfazerTransacao(transacao);
     return { ok: false, erro };
   };
 
@@ -134,22 +133,23 @@ export const criarPedido = async ({
     desconto,
     // O desconto vale sobre as peças; o frete é cobrado inteiro
     total: arredondar(subtotal - desconto + frete.valor),
-    status: STATUS_INICIAL,
+    status: STATUS.pendente,
     criado_em: new Date().toISOString(),
   };
 
+  // O número "BR-000007" sai do id, e o id só existe depois do add: por isso gravamos duas vezes
   const tabelaPedidos = transacao.objectStore("pedidos");
   const id = await tabelaPedidos.add(pedido);
-  await tabelaPedidos.put({ ...pedido, id, numero: gerarNumero(id) });
+  const gravado = { ...pedido, id, numero: gerarNumero(id) };
+  await tabelaPedidos.put(gravado);
   await transacao.done;
 
-  await enviarEmail({
-    para: usuario.email,
-    assunto: `Recebemos seu pedido ${gerarNumero(id)}`,
-    texto: `Olá, ${usuario.nome}! Seu pedido de ${formatarPreco(pedido.total)} foi registrado e está aguardando o pagamento.`,
-    link: `/pedidos/${id}`,
-    textoLink: "Ver o pedido",
-  });
+  await avisarClienteDoPedido(
+    db,
+    gravado,
+    `Recebemos seu pedido ${gravado.numero}`,
+    `Seu pedido de ${formatarPreco(gravado.total)} foi registrado e está aguardando o pagamento.`
+  );
 
   return { ok: true, id };
 };

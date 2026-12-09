@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
 import { listarSolicitacoes } from "../database/devolucoes";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { MOTIVOS, STATUS_SOLICITACAO, tipoDaSolicitacao } from "../utils/devolucoes";
 import { formatarDataCurta } from "../utils/formatarData";
 
@@ -12,28 +13,18 @@ import { formatarDataCurta } from "../utils/formatarData";
 // A análise (aprovar, recusar, concluir) fica na página do pedido.
 const GerenciarDevolucoes = () => {
   const { usuario } = useSessao();
-  const [solicitacoes, setSolicitacoes] = useState(undefined);
-  const [erro, setErro] = useState("");
   // Abre mostrando o que precisa de resposta
   const [situacao, setSituacao] = useState(STATUS_SOLICITACAO.analise);
 
-  useEffect(() => {
-    let ignorar = false;
-    listarSolicitacoes(usuario.id)
-      .then((lista) => {
-        if (!ignorar) setSolicitacoes(lista);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErro("Não foi possível carregar as solicitações.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [usuario.id]);
+  const buscar = useCallback(() => listarSolicitacoes(usuario.id), [usuario.id]);
+  const {
+    dados: solicitacoes,
+    carregando,
+    erro,
+  } = useCarregar(buscar, "Não foi possível carregar as solicitações.");
 
   if (erro) return <MensagemErro mensagem={erro} />;
-  if (solicitacoes === undefined) return <Carregando />;
+  if (carregando) return <Carregando />;
 
   const contar = (status) => solicitacoes.filter((s) => s.status === status).length;
   const visiveis = solicitacoes.filter((s) => situacao === "" || s.status === situacao);
