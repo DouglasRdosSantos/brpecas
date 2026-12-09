@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import FormPeca from "../componentes/FormPeca";
@@ -7,37 +7,24 @@ import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
 import { buscarPeca, atualizarPeca } from "../database/db";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 
+// RF12: edição de uma peça pelo administrador (a rota usa o RotaAdmin).
+// Busca a peça pelo id da URL e abre o FormPeca já preenchido (o mesmo do CreatePeca).
 const EditPeca = () => {
   const { usuario } = useSessao();
   const { id } = useParams();
   const navigate = useNavigate();
-  const [peca, setPeca] = useState(null);
-  const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState("");
+  const [erro, setErro] = useState(""); // erro ao SALVAR (o formulário continua na tela)
 
   // Busca a peça no banco para preencher o formulário
-  useEffect(() => {
-    let ignorar = false;
-
-    const carregar = async () => {
-      try {
-        const encontrada = await buscarPeca(id);
-        if (!ignorar) setPeca(encontrada ?? null);
-      } catch (erro) {
-        console.error(erro);
-        if (!ignorar) setErro("Não foi possível carregar a peça.");
-      } finally {
-        if (!ignorar) setCarregando(false);
-      }
-    };
-    carregar();
-
-    return () => {
-      ignorar = true;
-    };
-  }, [id]);
+  const buscar = useCallback(() => buscarPeca(id), [id]);
+  const {
+    dados: peca,
+    carregando,
+    erro: erroCarregar,
+  } = useCarregar(buscar, "Não foi possível carregar a peça.");
 
   const salvarAlteracoes = async (pecaAlterada) => {
     setSalvando(true);
@@ -65,8 +52,8 @@ const EditPeca = () => {
   }
 
   // Erro ao CARREGAR: não há formulário para mostrar
-  if (!peca && erro) {
-    return <MensagemErro mensagem={erro} />;
+  if (erroCarregar) {
+    return <MensagemErro mensagem={erroCarregar} />;
   }
 
   if (!peca) {

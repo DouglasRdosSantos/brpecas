@@ -13,9 +13,8 @@ import {
 } from "../database/db";
 import { useSessao } from "../context/useSessao";
 import { formatarPreco } from "../utils/formatarPreco";
-
-// Mesmo código com espaços ou letras diferentes conta como a mesma peça (igual ao db.js)
-const chaveCodigo = (codigo) => String(codigo).trim().toUpperCase();
+// Mesmo código com espaços ou letras diferentes conta como a mesma peça (a mesma regra do db.js)
+import { chaveCodigo } from "../utils/validarPeca";
 
 // RF12: o administrador traz para a loja as peças novas do fornecedor.
 // O fornecedor é a API externa (mockapi.io). Ela é lida com o useFetch, o mesmo hook do

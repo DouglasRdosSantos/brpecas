@@ -39,17 +39,13 @@ const dadosPublicos = (usuario) => ({
   foto: usuario.foto ?? null, // RF04: foto do menu (imagem pequena, em texto "data:image/...")
 });
 
-const salvar = async (usuario) => {
-  const db = await conectarDB();
-  return await db.put(TABELA, usuario);
-};
-
-// Muda o registro do usuário lendo DE NOVO dentro de uma transação.
-// Por quê? O mesmo registro guarda carrinho, endereços, foto e cartões. Se duas abas
-// lessem o usuário e gravassem a cópia delas, a segunda apagaria a mudança da primeira
-// (ex.: salvar o carrinho apagaria um cartão salvo na outra aba).
+// TODA gravação de usuário passa por aqui: muda o registro lendo DE NOVO dentro de uma transação.
+// Por quê? O mesmo registro guarda carrinho, endereços, foto, cartões, senha e tentativas
+// de login. Se duas abas lessem o usuário e gravassem a cópia delas, a segunda apagaria a
+// mudança da primeira (ex.: salvar o carrinho apagaria um cartão salvo na outra aba).
 // mudar(usuario) devolve { novo, ...outros } para gravar, ou { erro } para desistir.
 // Atenção: "mudar" não pode ter await (a transação fecha sozinha se ficar esperando).
+// Por isso, o que demora (calcular o hash da senha, gerar o token) é feito ANTES.
 export const mudarUsuario = async (usuarioId, mudar) => {
   const db = await conectarDB();
   const transacao = db.transaction(TABELA, "readwrite");
@@ -143,9 +139,12 @@ export const reenviarVerificacao = async (email) => {
   const usuario = await buscarPorEmail(email);
   if (!usuario || usuario.verificado) return;
 
-  usuario.token_verificacao = gerarToken();
-  await salvar(usuario);
-  await enviarEmailVerificacao(usuario);
+  const token = gerarToken();
+  const resultado = await mudarUsuario(usuario.id, (atual) =>
+    // Pode ter confirmado em outra aba nesse meio-tempo: aí não precisa de link novo
+    atual.verificado ? { erro: "Conta já confirmada." } : { novo: { ...atual, token_verificacao: token } }
+  );
+  if (resultado.ok) await enviarEmailVerificacao({ ...usuario, token_verificacao: token });
 };
 
 // Link do e-mail de confirmação. Abrir o link duas vezes não dá erro:
@@ -155,8 +154,7 @@ export const verificarEmail = async (token) => {
   if (!usuario) return false;
 
   if (!usuario.verificado) {
-    usuario.verificado = true;
-    await salvar(usuario);
+    await mudarUsuario(usuario.id, (atual) => ({ novo: { ...atual, verificado: true } }));
   }
   return true;
 };
@@ -195,9 +193,11 @@ export const pedirRedefinicao = async (email) => {
   const usuario = await buscarPorEmail(email);
   if (!usuario) return;
 
-  usuario.token_redefinicao = gerarToken();
-  usuario.redefinicao_expira_em = Date.now() + UMA_HORA;
-  await salvar(usuario);
+  const token = gerarToken();
+  const resultado = await mudarUsuario(usuario.id, (atual) => ({
+    novo: { ...atual, token_redefinicao: token, redefinicao_expira_em: Date.now() + UMA_HORA },
+  }));
+  if (!resultado.ok) return;
 
   await enviarEmail({
     para: usuario.email,
@@ -205,7 +205,7 @@ export const pedirRedefinicao = async (email) => {
     texto:
       "Recebemos um pedido para trocar a sua senha. O link abaixo vale por 1 hora. " +
       "Se não foi você, ignore este e-mail: sua senha continua a mesma.",
-    link: `/redefinir-senha/${usuario.token_redefinicao}`,
+    link: `/redefinir-senha/${token}`,
     textoLink: "Criar uma nova senha",
   });
 };
@@ -230,12 +230,17 @@ export const redefinirSenha = async (token, novaSenha) => {
     return { ok: false, erro: "A senha não cumpre as regras de segurança." };
   }
 
-  Object.assign(usuario, await criarSenha(novaSenha));
-  // O link só pode ser usado uma vez
-  usuario.token_redefinicao = null;
-  usuario.redefinicao_expira_em = null;
-  await salvar(usuario);
-  return { ok: true, perfil: usuario.perfil };
+  // O hash demora (é de propósito, veja utils/senha.js): fica pronto ANTES da transação
+  const senhaNova = await criarSenha(novaSenha);
+  return mudarUsuario(usuario.id, (atual) => {
+    // Confere de novo: o mesmo link pode ter sido usado em outra aba enquanto o hash era feito
+    if (atual.token_redefinicao !== token) return { erro: "Este link é inválido ou já expirou." };
+    return {
+      // O link só pode ser usado uma vez: o token é apagado junto com a troca da senha
+      novo: { ...atual, ...senhaNova, token_redefinicao: null, redefinicao_expira_em: null },
+      perfil: atual.perfil,
+    };
+  });
 };
 
 // ---------- RF03: login do administrador (duas etapas) ----------
@@ -250,27 +255,36 @@ const buscarAdmin = async (login) => {
 };
 
 // RNF03: conta a tentativa errada; na 5ª seguida, bloqueia e manda o link de desbloqueio.
-// Devolve true se a conta ficou bloqueada.
-const registrarFalha = async (admin) => {
-  admin.tentativas_falhas = (admin.tentativas_falhas ?? 0) + 1;
+// Devolve true se a conta está bloqueada.
+// A conta é feita DENTRO da transação: duas tentativas erradas ao mesmo tempo (duas abas)
+// contam como duas, e não como uma só.
+const registrarFalha = async (adminId) => {
+  const tokenDesbloqueio = gerarToken();
+  const resultado = await mudarUsuario(adminId, (atual) => {
+    const tentativas = (atual.tentativas_falhas ?? 0) + 1;
+    // "!atual.bloqueado": se outra aba já bloqueou, não manda o e-mail de novo
+    const bloquearAgora = tentativas >= MAX_TENTATIVAS && !atual.bloqueado;
+    const novo = { ...atual, tentativas_falhas: tentativas };
+    if (bloquearAgora) {
+      novo.bloqueado = true;
+      novo.codigo_2fa = null;
+      novo.token_desbloqueio = tokenDesbloqueio;
+    }
+    return { novo, bloquearAgora, bloqueado: Boolean(novo.bloqueado), email: atual.email };
+  });
 
-  if (admin.tentativas_falhas >= MAX_TENTATIVAS) {
-    admin.bloqueado = true;
-    admin.codigo_2fa = null;
-    admin.token_desbloqueio = gerarToken();
+  if (resultado.bloquearAgora) {
     await enviarEmail({
-      para: admin.email,
+      para: resultado.email,
       assunto: "Conta de administrador bloqueada",
       texto:
         "Sua conta foi bloqueada depois de 5 tentativas de acesso incorretas seguidas. " +
         "Se foi você, use o link abaixo para desbloquear.",
-      link: `/desbloquear/${admin.token_desbloqueio}`,
+      link: `/desbloquear/${tokenDesbloqueio}`,
       textoLink: "Desbloquear minha conta",
     });
   }
-
-  await salvar(admin);
-  return admin.bloqueado;
+  return Boolean(resultado.bloqueado);
 };
 
 // 1ª etapa: usuário e senha. Se estiverem certos, envia o código da 2ª etapa.
@@ -284,20 +298,22 @@ export const entrarAdmin = async (login, senha) => {
   if (admin.bloqueado) return { ok: false, erro: ERRO_BLOQUEADO };
 
   if (!(await conferirSenha(senha, admin))) {
-    const bloqueou = await registrarFalha(admin);
+    const bloqueou = await registrarFalha(admin.id);
     return { ok: false, erro: bloqueou ? ERRO_BLOQUEADO : ERRO_LOGIN_ADMIN };
   }
 
   // RNF02: segunda etapa. Código de 6 números, válido por 5 minutos.
-  admin.codigo_2fa = gerarCodigo();
-  admin.codigo_2fa_expira_em = Date.now() + CINCO_MINUTOS;
-  await salvar(admin);
+  // Um código novo substitui o anterior (o antigo deixa de valer).
+  const codigo = gerarCodigo();
+  await mudarUsuario(admin.id, (atual) => ({
+    novo: { ...atual, codigo_2fa: codigo, codigo_2fa_expira_em: Date.now() + CINCO_MINUTOS },
+  }));
 
   await enviarEmail({
     para: admin.email,
     assunto: "Seu código de acesso ao painel",
     texto: "Use o código abaixo para terminar de entrar. Ele vale por 5 minutos.",
-    codigo: admin.codigo_2fa,
+    codigo,
   });
 
   return { ok: true, adminId: admin.id };
@@ -318,17 +334,21 @@ export const confirmarCodigoAdmin = async (adminId, codigo) => {
 
   // Código errado também conta como tentativa (senão daria para chutar os 6 números)
   if (String(codigo).trim() !== admin.codigo_2fa) {
-    const bloqueou = await registrarFalha(admin);
+    const bloqueou = await registrarFalha(admin.id);
     return bloqueou
       ? { ok: false, voltar: true, erro: ERRO_BLOQUEADO }
       : { ok: false, erro: "Código incorreto. Confira o e-mail e tente de novo." };
   }
 
-  // Deu tudo certo: zera as tentativas e apaga o código (ele só vale uma vez)
-  admin.tentativas_falhas = 0;
-  admin.codigo_2fa = null;
-  admin.codigo_2fa_expira_em = null;
-  await salvar(admin);
+  // Deu tudo certo: zera as tentativas e apaga o código (ele só vale uma vez).
+  // Confere de novo dentro da transação: se o código já foi usado (ou trocado) em outra aba,
+  // ele não vale mais.
+  const resultado = await mudarUsuario(admin.id, (atual) =>
+    atual.codigo_2fa !== admin.codigo_2fa || atual.bloqueado
+      ? { erro: "Entre de novo com usuário e senha." }
+      : { novo: { ...atual, tentativas_falhas: 0, codigo_2fa: null, codigo_2fa_expira_em: null } }
+  );
+  if (!resultado.ok) return { ok: false, voltar: true, erro: resultado.erro };
   return { ok: true, usuario: dadosPublicos(admin) };
 };
 
@@ -392,8 +412,11 @@ export const desbloquearAdmin = async (token) => {
   const admin = await buscarPorToken("token_desbloqueio", token);
   if (!admin) return false;
 
-  await salvar(desbloqueado(admin));
-  return true;
+  // O token é conferido de novo dentro da transação: o link vale uma vez só
+  const resultado = await mudarUsuario(admin.id, (atual) =>
+    atual.token_desbloqueio === token ? { novo: desbloqueado(atual) } : { erro: "Link já usado." }
+  );
+  return resultado.ok;
 };
 
 // Lista dos administradores para o painel (sem senha, token ou código)

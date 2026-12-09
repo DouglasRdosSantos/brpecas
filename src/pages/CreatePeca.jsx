@@ -6,6 +6,8 @@ import MensagemErro from "../componentes/MensagemErro";
 import { salvarPeca } from "../database/db";
 import { useSessao } from "../context/useSessao";
 
+// RF12: cadastro de uma peça nova pelo administrador (a rota usa o RotaAdmin).
+// O formulário é o FormPeca, o mesmo da edição (EditPeca).
 const CreatePeca = () => {
   const { usuario } = useSessao();
   const navigate = useNavigate();

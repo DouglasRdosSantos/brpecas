@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router";
 import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
@@ -8,8 +8,10 @@ import FotoPeca from "../componentes/FotoPeca";
 import Icone from "../componentes/Icone";
 import { listarPecas } from "../database/db";
 import { buscarPedido } from "../database/pedidos";
-import { STATUS, cancelarPedido } from "../database/pagamentos";
+import { cancelarPedido } from "../database/pagamentos";
+import { STATUS } from "../utils/statusPedido";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { textoPrazo } from "../utils/frete";
 import { formatarPreco } from "../utils/formatarPreco";
@@ -29,6 +31,13 @@ const linhaDoTempo = (pedido) => {
     { nome: STATUS.enviado, data: pedido.enviado_em },
     { nome: STATUS.entregue, data: pedido.entregue_em },
   ];
+};
+
+// { idDaPeca: endereço da foto }. Fica fora do componente: a função é sempre a mesma,
+// então o useCarregar busca as fotos uma vez só.
+const buscarFotos = async () => {
+  const pecas = await listarPecas();
+  return Object.fromEntries(pecas.map((peca) => [peca.id, peca.foto]));
 };
 
 // Em que etapa o pedido está (0 a 4), para pintar as etapas já feitas
@@ -56,45 +65,25 @@ const PedidoPage = () => {
   const { usuario } = useSessao();
   // A lista ao lado (MeusPedidos) passa uma função para se atualizar depois de um cancelamento
   const contexto = useOutletContext();
-  const [fotos, setFotos] = useState({}); // { idDaPeca: endereço da foto }
   const [copiado, setCopiado] = useState("");
-  const [pedido, setPedido] = useState(undefined); // undefined = carregando
-  const [erro, setErro] = useState("");
   const [erroCancelar, setErroCancelar] = useState("");
   const [cancelando, setCancelando] = useState(false);
 
-  useEffect(() => {
-    let ignorar = false;
-    buscarPedido(id, usuario.id)
-      .then((encontrado) => {
-        if (!ignorar) setPedido(encontrado ?? null);
-      })
-      .catch((erro) => {
-        console.error(erro);
-        if (!ignorar) setErro("Não foi possível carregar o pedido.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [id, usuario.id]);
+  const buscar = useCallback(() => buscarPedido(id, usuario.id), [id, usuario.id]);
+  const {
+    dados: pedido,
+    carregando,
+    erro,
+    recarregar: recarregarPedido,
+  } = useCarregar(buscar, "Não foi possível carregar o pedido.");
 
-  // Fotos dos itens: o pedido guarda só nome, código e preço; a foto vem do catálogo
-  useEffect(() => {
-    let ignorar = false;
-    listarPecas()
-      .then((pecas) => {
-        if (!ignorar) setFotos(Object.fromEntries(pecas.map((peca) => [peca.id, peca.foto])));
-      })
-      .catch((falha) => console.error(falha)); // sem as fotos, aparece a imagem "sem foto"
-    return () => {
-      ignorar = true;
-    };
-  }, []);
+  // Fotos dos itens: o pedido guarda só nome, código e preço; a foto vem do catálogo.
+  // Se falhar, cada item mostra a imagem "sem foto" (o erro não aparece na tela).
+  const { dados: fotos = {} } = useCarregar(buscarFotos, "");
 
-  // Busca de novo depois de cancelar ou pedir devolução
+  // Busca de novo depois de cancelar ou pedir devolução (e atualiza a lista ao lado)
   const recarregar = async () => {
-    const atualizado = await buscarPedido(id, usuario.id);
-    setPedido(atualizado ?? null);
+    await recarregarPedido();
     await contexto?.recarregarLista?.();
   };
 
@@ -126,8 +115,8 @@ const PedidoPage = () => {
   };
 
   if (erro) return <MensagemErro mensagem={erro} />;
-  if (pedido === undefined) return <Carregando />;
-  if (pedido === null) return <NaoEncontrada />;
+  if (carregando) return <Carregando />;
+  if (!pedido) return <NaoEncontrada />; // não existe ou é de outro cliente
 
   const pendente = pedido.status === STATUS.pendente;
   const topo = mensagemTopo(pedido);

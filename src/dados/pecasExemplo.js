@@ -12,7 +12,7 @@ const pecasExemplo = [
     nome: "Amortecedor dianteiro",
     descricao:
       "Amortecedor dianteiro a gás. Melhora a estabilidade e o conforto ao passar por buracos e lombadas.",
-    preco: 289.9,
+    preco: 299.9,
     estoque: 10,
     categoria: "Suspensão",
     marca: "Cofap",

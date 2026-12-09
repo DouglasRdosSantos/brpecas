@@ -3,12 +3,12 @@
 //
 // Como nos outros arquivos de database: num sistema real isto roda no servidor,
 // e a confirmação do Pix e do boleto chega do gateway sozinha (por "webhook").
-import { conectarDB } from "./db";
-import { enviarEmail } from "./emails";
+import { conectarDB, desfazerTransacao } from "./db";
+import { avisarClienteDoPedido } from "./emails";
 import { devolverUsoCupom } from "./cupons";
 import { buscarCartaoSalvo, guardarCartaoDoPagamento } from "./cartoes";
-import { STATUS_INICIAL } from "./pedidos";
 import { formatarPreco } from "../utils/formatarPreco";
+import { STATUS } from "../utils/statusPedido";
 import { somenteDigitos } from "../utils/validacoes";
 import {
   detectarBandeira,
@@ -27,16 +27,6 @@ import {
   gerarCodigoPix,
   gerarLinhaBoleto,
 } from "../utils/gatewaySimulado";
-
-// Situações do pedido. As três do meio são mudadas pelo administrador (RF13).
-export const STATUS = {
-  pendente: STATUS_INICIAL, // "Pendente de pagamento"
-  pago: "Pago",
-  separacao: "Em separação",
-  enviado: "Enviado",
-  entregue: "Entregue",
-  cancelado: "Cancelado",
-};
 
 // Devolve ao estoque as peças de um pedido cancelado.
 // Recebe a tabela de peças de uma transação que já está aberta, para que
@@ -99,14 +89,12 @@ const confirmarPagamento = async (db, pedido, pagamento) => {
   }));
   if (!pago) return null;
 
-  const usuario = await db.get("usuarios", pedido.usuario_id);
-  await enviarEmail({
-    para: usuario.email,
-    assunto: `Pagamento aprovado: pedido ${pedido.numero}`,
-    texto: `Olá, ${usuario.nome}! O pagamento de ${formatarPreco(pedido.total)} foi aprovado. Agora vamos separar as suas peças.`,
-    link: `/pedidos/${pedido.id}`,
-    textoLink: "Ver o pedido",
-  });
+  await avisarClienteDoPedido(
+    db,
+    pedido,
+    `Pagamento aprovado: pedido ${pedido.numero}`,
+    `O pagamento de ${formatarPreco(pedido.total)} foi aprovado. Agora vamos separar as suas peças.`
+  );
   return pago;
 };
 
@@ -280,8 +268,7 @@ export const cancelarPedido = async (pedidoId, usuarioId) => {
   // Confere de novo DENTRO da transação: se foi pago neste meio-tempo, não cancela
   const atual = await tabelaPedidos.get(pedido.id);
   if (atual.status !== STATUS.pendente) {
-    transacao.abort();
-    await transacao.done.catch(() => {});
+    await desfazerTransacao(transacao);
     return { ok: false, erro: `Este pedido não pode mais ser cancelado (situação: ${atual.status}).` };
   }
 
@@ -296,13 +283,11 @@ export const cancelarPedido = async (pedidoId, usuarioId) => {
   });
   await transacao.done;
 
-  const usuario = await db.get("usuarios", pedido.usuario_id);
-  await enviarEmail({
-    para: usuario.email,
-    assunto: `Pedido ${pedido.numero} cancelado`,
-    texto: `Olá, ${usuario.nome}! Seu pedido foi cancelado a seu pedido. Nada foi cobrado.`,
-    link: `/pedidos/${pedido.id}`,
-    textoLink: "Ver o pedido",
-  });
+  await avisarClienteDoPedido(
+    db,
+    pedido,
+    `Pedido ${pedido.numero} cancelado`,
+    "Seu pedido foi cancelado, como você pediu. Nada foi cobrado."
+  );
   return { ok: true };
 };

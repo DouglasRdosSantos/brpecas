@@ -1,6 +1,6 @@
 // Textos e cores de um pedido. Usado na página do cliente (PedidoPage)
 // e nas páginas do administrador (GerenciarPedidos e AdminPedido).
-import { STATUS } from "../database/pagamentos";
+import { STATUS } from "./statusPedido";
 import { formatarPreco } from "./formatarPreco";
 
 // Texto do pagamento já aprovado, ex.: "Cartão Visa final 1111, 3x de R$ 50,00"

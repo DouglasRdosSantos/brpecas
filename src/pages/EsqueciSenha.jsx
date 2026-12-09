@@ -21,9 +21,15 @@ const EsqueciSenha = () => {
 
     setErro("");
     setEnviando(true);
-    await pedirRedefinicao(email);
-    setEnviando(false);
-    setEnviado(true);
+    try {
+      await pedirRedefinicao(email);
+      setEnviado(true);
+    } catch (falha) {
+      console.error(falha);
+      setErro("Não foi possível enviar o link agora. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
   };
 
   if (enviado) {

@@ -7,6 +7,12 @@ import MensagemErro from "../componentes/MensagemErro";
 import { cadastrarCliente, reenviarVerificacao } from "../database/usuarios";
 import { TAMANHO_MINIMO_SENHA, regrasSenha, validarCadastro } from "../utils/validacoes";
 
+// RF01: cadastro de cliente (pessoa física com CPF ou empresa com CNPJ).
+// As regras (maioridade RN-01, CPF/CNPJ válido RN-02, senha forte RNF01, aceite LGPD RNF04)
+// ficam em utils/validacoes.js: a tela confere para mostrar os erros na hora, e o banco
+// (database/usuarios.js) confere tudo de novo antes de gravar.
+// Depois do cadastro, a conta só entra quando o cliente clica no link do e-mail.
+
 const VALORES_VAZIOS = {
   tipo_documento: "CPF",
   nome: "",
@@ -88,8 +94,13 @@ const Cadastro = () => {
   };
 
   const reenviar = async () => {
-    await reenviarVerificacao(emailCadastrado);
-    setMensagemReenvio("Enviamos um novo link. O link anterior deixou de valer.");
+    try {
+      await reenviarVerificacao(emailCadastrado);
+      setMensagemReenvio("Enviamos um novo link. O link anterior deixou de valer.");
+    } catch (falha) {
+      console.error(falha);
+      setMensagemReenvio("Não foi possível reenviar agora. Tente de novo.");
+    }
   };
 
   // ---------- Tela depois do cadastro ----------

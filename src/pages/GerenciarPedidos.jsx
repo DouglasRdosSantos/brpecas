@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import CabecalhoPagina from "../componentes/CabecalhoPagina";
 import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
 import { listarTodosPedidos } from "../database/gestaoPedidos";
-import { STATUS } from "../database/pagamentos";
+import { STATUS } from "../utils/statusPedido";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { formatarPreco } from "../utils/formatarPreco";
 import { tipoDoStatus } from "../utils/formatarPedido";
 import { formatarDataCurta } from "../utils/formatarData";
@@ -23,21 +24,16 @@ const textoChassi = (pedido) => {
 
 const GerenciarPedidos = () => {
   const { usuario } = useSessao();
-  const [pedidos, setPedidos] = useState([]);
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState("");
   const [situacao, setSituacao] = useState(""); // "" = todas
   const [busca, setBusca] = useState("");
 
-  useEffect(() => {
-    listarTodosPedidos(usuario.id)
-      .then(setPedidos)
-      .catch((erro) => {
-        console.error(erro);
-        setErro("Não foi possível carregar os pedidos.");
-      })
-      .finally(() => setCarregando(false));
-  }, [usuario.id]);
+  const buscar = useCallback(() => listarTodosPedidos(usuario.id), [usuario.id]);
+  // "= []": com erro, a página aparece com a lista vazia e a mensagem em cima
+  const {
+    dados: pedidos = [],
+    carregando,
+    erro,
+  } = useCarregar(buscar, "Não foi possível carregar os pedidos.");
 
   // Quantos pedidos há em cada situação, para mostrar no filtro: "Pago (3)"
   const contar = (status) => pedidos.filter((pedido) => pedido.status === status).length;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
@@ -14,8 +14,9 @@ import {
   podeConferirChassi,
   registrarConferenciaChassi,
 } from "../database/gestaoPedidos";
-import { STATUS } from "../database/pagamentos";
+import { STATUS } from "../utils/statusPedido";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { formatarEndereco } from "../utils/formatarEndereco";
 import { formatarPreco } from "../utils/formatarPreco";
 import { descreverPagamento, tipoDoStatus } from "../utils/formatarPedido";
@@ -28,8 +29,15 @@ import AnaliseSolicitacao from "../componentes/AnaliseSolicitacao";
 const AdminPedido = () => {
   const { id } = useParams();
   const { usuario } = useSessao();
-  const [pedido, setPedido] = useState(undefined); // undefined = carregando; null = não existe
-  const [erroCarregar, setErroCarregar] = useState("");
+
+  // "recarregar" busca o pedido de novo depois de cada ação
+  const buscar = useCallback(() => buscarPedidoAdmin(id, usuario.id), [id, usuario.id]);
+  const {
+    dados: pedido,
+    carregando,
+    erro: erroCarregar,
+    recarregar,
+  } = useCarregar(buscar, "Não foi possível carregar o pedido.");
 
   // Resultado da última ação
   const [erro, setErro] = useState("");
@@ -42,23 +50,6 @@ const AdminPedido = () => {
   const [compativel, setCompativel] = useState(""); // "sim" | "nao"
   const [observacao, setObservacao] = useState("");
 
-  // Mesmo padrão da PedidoPage: "ignorar" evita mostrar a resposta de um pedido
-  // antigo se o id da URL mudar antes da busca terminar
-  useEffect(() => {
-    let ignorar = false;
-    buscarPedidoAdmin(id, usuario.id)
-      .then((encontrado) => {
-        if (!ignorar) setPedido(encontrado ?? null);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErroCarregar("Não foi possível carregar o pedido.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [id, usuario.id]);
-
   // RF15: o link da lista de devoluções termina em "#devolucoes". Como o pedido
   // chega depois (busca no banco), o navegador não acha a seção sozinho: rolamos até ela.
   const { hash } = useLocation();
@@ -66,12 +57,6 @@ const AdminPedido = () => {
   useEffect(() => {
     if (carregou && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [carregou, hash]);
-
-  // Busca de novo depois de cada ação
-  const recarregar = async () => {
-    const encontrado = await buscarPedidoAdmin(id, usuario.id);
-    setPedido(encontrado ?? null);
-  };
 
   // Roda uma ação do banco e mostra o resultado. Todas as ações seguem o mesmo
   // caminho: travar os botões, gravar, mostrar a mensagem e buscar o pedido de novo.
@@ -98,8 +83,8 @@ const AdminPedido = () => {
   };
 
   if (erroCarregar) return <MensagemErro mensagem={erroCarregar} />;
-  if (pedido === undefined) return <Carregando />;
-  if (pedido === null) return <NaoEncontrada />;
+  if (carregando) return <Carregando />;
+  if (!pedido) return <NaoEncontrada />;
 
   const proximo = PROXIMO_STATUS[pedido.status];
   const vaiEnviar = proximo === STATUS.enviado;

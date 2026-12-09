@@ -109,13 +109,15 @@ npm run preview    # abre em http://localhost:4173
 src/
 ├── pages/       Páginas (uma por rota)
 ├── componentes/ Pedaços de tela reutilizáveis (com "e", no padrão do consumoAPI)
-├── hooks/       useFetch e useOnline (copiados do consumoAPI, sem mudança) e usePecasAtivas
+├── hooks/       useFetch e useOnline (copiados do consumoAPI, sem mudança), useCarregar e usePecasAtivas
 ├── context/     Sessão (login) e carrinho, compartilhados por toda a loja
 ├── database/    Acesso ao IndexedDB. Faz o papel do "servidor": confere as regras de novo
 ├── utils/       Regras de negócio em funções puras (sem React), usadas pelas telas e pelo banco
 ├── services/    Leitura da API externa de peças (catálogo do fornecedor, mockapi.io)
 └── dados/       Dados de exemplo gravados na primeira vez (peças, cupons, admins, banners)
 ```
+
+**Como as páginas leem o banco?** Pelo hook `useCarregar` (`hooks/useCarregar.js`): ele busca os dados quando a página abre e cuida do "carregando", da mensagem de erro e de ignorar uma resposta antiga (quando o id da URL muda no meio da busca). O `useFetch` faz o mesmo para uma URL da internet.
 
 **Por que as regras ficam em `utils/` e são conferidas duas vezes?** A tela confere para mostrar o erro na hora. O `database/` confere de novo porque a tela pode ser enganada: o carrinho e a sessão ficam no navegador. É o mesmo cuidado que um servidor de verdade teria.
 

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { Link, Navigate, Outlet, useMatch } from "react-router";
 import Carregando from "../componentes/Carregando";
 import MensagemErro from "../componentes/MensagemErro";
 import Icone from "../componentes/Icone";
 import { listarPedidosDoCliente } from "../database/pedidos";
 import { useSessao } from "../context/useSessao";
+import useCarregar from "../hooks/useCarregar";
 import { formatarPreco } from "../utils/formatarPreco";
 import { tipoDoStatus } from "../utils/formatarPedido";
 import { formatarDataCurta } from "../utils/formatarData";
@@ -21,34 +22,20 @@ const textoItens = (pedido) => {
 
 const MeusPedidos = () => {
   const { usuario } = useSessao();
-  const [pedidos, setPedidos] = useState(undefined); // undefined = carregando
-  const [erro, setErro] = useState("");
   // Qual pedido está aberto à direita (null em /pedidos, sem pedido escolhido)
   const aberto = useMatch("/pedidos/:id")?.params.id ?? null;
 
-  // useCallback: a mesma função entre as renderizações (vai para o useEffect e para o detalhe)
-  const recarregarLista = useCallback(async () => {
-    const lista = await listarPedidosDoCliente(usuario.id);
-    setPedidos(lista);
-  }, [usuario.id]);
-
-  useEffect(() => {
-    let ignorar = false;
-    listarPedidosDoCliente(usuario.id)
-      .then((lista) => {
-        if (!ignorar) setPedidos(lista);
-      })
-      .catch((falha) => {
-        console.error(falha);
-        if (!ignorar) setErro("Não foi possível carregar os seus pedidos.");
-      });
-    return () => {
-      ignorar = true;
-    };
-  }, [usuario.id]);
+  const buscar = useCallback(() => listarPedidosDoCliente(usuario.id), [usuario.id]);
+  // recarregarLista vai para o detalhe: depois de um cancelamento, a lista se atualiza
+  const {
+    dados: pedidos,
+    carregando,
+    erro,
+    recarregar: recarregarLista,
+  } = useCarregar(buscar, "Não foi possível carregar os seus pedidos.");
 
   if (erro) return <MensagemErro mensagem={erro} />;
-  if (pedidos === undefined) return <Carregando />;
+  if (carregando) return <Carregando />;
 
   if (pedidos.length === 0) {
     return (
