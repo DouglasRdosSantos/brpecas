@@ -454,7 +454,8 @@ main:focus {
   width: 40px;
   height: 40px;
   border-radius: var(--raio);
-  background: var(--verde);
+  /* RNF10: branco sobre --verde-texto = 5,5:1 (com --verde dava 3,8:1, abaixo do AA) */
+  background: var(--verde-texto);
   color: var(--branco);
   font-size: 1.05rem;
   font-weight: 800;
@@ -2573,6 +2574,12 @@ fieldset {
 
 .card__codigo {
   color: var(--cinza-claro);
+}
+
+/* RNF10: na página da peça o fundo é cinza (--cinza-fundo), e o --cinza-claro
+   ficava em 4,4:1 (abaixo do AA). O --cinza-texto dá 7,1:1 nesse fundo. */
+.detalhe__info .card__codigo {
+  color: var(--cinza-texto);
 }
 
 .card__nome {
